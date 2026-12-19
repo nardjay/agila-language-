@@ -196,3 +196,57 @@ test('phones get a bottom rail, a slimmer gutter and a shorter terminal', () => 
 
   assert.match(css, /\.term-out\{flex:1;min-height:0;/, 'the output area must be allowed to shrink and scroll');
 });
+
+test('a wrapped header cannot keep the fixed desktop height', () => {
+  // The header is a flex item with `flex:0 0 58px`. On a phone it wraps to two rows, so
+  // unless the media query resets the basis the box stays 58px: the tricolour accent cuts
+  // through the button row and the buttons overlap the first file tab.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+
+  const ruleBody = (text, selector) => {
+    const at = text.search(new RegExp('(?:^|[\\s;}])' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{'));
+    if (at < 0) return null;
+    const open = text.indexOf('{', at);
+    let depth = 0;
+    for (let i = open; i < text.length; i++){
+      if (text[i] === '{') depth++;
+      else if (text[i] === '}' && --depth === 0) return text.slice(open + 1, i);
+    }
+    return null;
+  };
+  const merge = (target, body) => {
+    if (!body) return target;
+    for (const part of body.split(';')){
+      const i = part.indexOf(':');
+      if (i > 0) target[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+    }
+    return target;
+  };
+  const blockOf = header => {
+    const at = css.indexOf(header);
+    assert.ok(at >= 0, header + ' should exist');
+    let depth = 0;
+    for (let i = css.indexOf('{', at); i < css.length; i++){
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}' && --depth === 0) return css.slice(css.indexOf('{', at) + 1, i);
+    }
+    throw new Error('unbalanced block: ' + header);
+  };
+
+  const base = merge({}, ruleBody(css, '.topbar'));
+  assert.equal(base.flex, '0 0 58px', 'desktop keeps the fixed 58px header');
+  assert.equal(base.height, '58px');
+
+  for (const header of ['@media (max-width:700px)', '@media (max-height:520px) and (min-width:701px)',
+    '@media (max-height:520px) and (max-width:700px)']){
+    const decls = merge({ ...base }, ruleBody(blockOf(header), '.topbar'));
+    const basis = decls['flex-basis'] || (decls.flex || '').split(/\s+/)[2];
+    assert.equal(basis, 'auto', header + ' must let the header size itself to its wrapped rows');
+    assert.equal(decls.height, 'auto', header + ' must not pin the header height');
+    assert.match(decls['min-height'], /^\d+px$/, header + ' should still keep a minimum header height');
+  }
+
+  // In landscape the icon buttons share the brand's row instead of taking a second one.
+  assert.match(blockOf('@media (max-height:520px) and (max-width:700px)'),
+    /\.topbar-actions\{flex:0 1 auto;\}/, 'landscape keeps one header row');
+});

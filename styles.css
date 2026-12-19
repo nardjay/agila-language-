@@ -270,7 +270,9 @@ body[data-theme="maliwanag"] .storage-warning button{border-color:#f0b27a;color:
 
 /* ---- mobile: rail moves to the bottom so the editor keeps its width ---- */
 @media (max-width:700px){
-  .topbar{height:auto;min-height:52px;padding:6px 10px;flex-wrap:wrap;gap:6px;}
+  /* flex-basis has to be reset with the height, or the desktop 58px wins and the wrapped
+     button row spills over the accent border and the first file tab. */
+  .topbar{height:auto;flex:0 0 auto;min-height:52px;padding:8px 10px;flex-wrap:wrap;gap:8px;}
   .brand h1{font-size:15px;letter-spacing:2px;}
   .brand .logo{width:30px;height:30px;}
   /* The action labels stay visible: icon-only buttons teach a beginner nothing. */
@@ -302,7 +304,7 @@ body[data-theme="maliwanag"] .storage-warning button{border-color:#f0b27a;color:
 
 /* ---- short viewports (landscape phones, tiny windows) ---- */
 @media (max-height:520px) and (min-width:701px){
-  .topbar{height:auto;min-height:44px;padding:4px 10px;}
+  .topbar{height:auto;flex:0 0 auto;min-height:44px;padding:4px 10px;}
   .brand .logo{width:28px;height:28px;}
   .brand h1{font-size:14px;}
   .brand p{display:none;}
@@ -318,8 +320,10 @@ body[data-theme="maliwanag"] .storage-warning button{border-color:#f0b27a;color:
 }
 
 @media (max-height:520px) and (max-width:700px){
-  .topbar{min-height:44px;padding:4px 8px;}
+  .topbar{height:auto;flex:0 0 auto;min-height:44px;padding:4px 8px;}
   .brand p{display:none;}
+  /* Landscape is short on height: keep the icon buttons on the brand's row. */
+  .topbar-actions{flex:0 1 auto;}
   .topbar-actions .btn{padding:5px 4px;font-size:11px;}
   .topbar-actions .btn span{display:none;}
   .rail{flex-basis:44px;height:44px;padding:0 6px;}
