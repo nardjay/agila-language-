@@ -1,0 +1,97 @@
+'use strict';
+/* Guards the learning material: every snippet shipped in the UI must still parse and run,
+   and every keyword/builtin must be documented somewhere a learner can find it. */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { freshFS, mkdir, mkfile, run, allSnippets, interp } = require('./helpers.js');
+const content = require('../src/content.js');
+
+const APP_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+
+// Some samples call tanong(); feed them plausible answers (a number 1..100 lets the
+// "hula" guessing game terminate).
+const ANSWERS = Array.from({ length: 130 }, (_, i) => String(i + 1));
+
+function prepareFS(){
+  freshFS({ '/main.agila': '' }, ['/lib']);
+  mkfile('/lib/helper.agila', 'gawin doble(x) {\n  ibalik x * 2\n}\ngawin kumusta(sino) {\n  ibalik "Kumusta, " + sino + "!"\n}\n');
+}
+
+const decode = text => text
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** The clickable code blocks inside the in-app documentation. */
+function docSnippets(){
+  const snippets = [];
+  const re = /data-code='([\s\S]*?)'/g;
+  let match;
+  while ((match = re.exec(APP_SOURCE))) snippets.push(decode(match[1]));
+  return snippets;
+}
+
+test('every example, lesson, challenge and keyword snippet parses', () => {
+  const failures = [];
+  for (const snippet of allSnippets()){
+    try { new interp.Parser(interp.tokenize(snippet.code)).parseProgram(); }
+    catch (error) { failures.push(`${snippet.kind} ${snippet.id}: ${error.message} (line ${error.line})`); }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('every example, lesson, challenge and keyword snippet runs', () => {
+  const failures = [];
+  for (const snippet of allSnippets()){
+    prepareFS();
+    const result = run(snippet.code, { input: ANSWERS, timeoutMs: 5000 });
+    if (!result.ok) failures.push(`${snippet.kind} ${snippet.id}: ${result.error.message} (line ${result.error.line})`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('every documentation code block parses and runs', () => {
+  const snippets = docSnippets();
+  assert.ok(snippets.length >= 10, 'expected the docs to contain code blocks, found ' + snippets.length);
+  const failures = [];
+  for (const [index, code] of snippets.entries()){
+    prepareFS();
+    const result = run(code, { input: ANSWERS, timeoutMs: 5000 });
+    if (!result.ok) failures.push(`doc #${index}: ${result.error.message} (line ${result.error.line})\n${code.slice(0, 120)}`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('challenge expectations are well formed', () => {
+  for (const challenge of content.CHALLENGES){
+    assert.equal(typeof challenge.expected, 'string', challenge.id);
+    assert.ok(challenge.expected.length > 0, challenge.id);
+    assert.ok(challenge.expected.endsWith('\n'), challenge.id + ' should end with a newline');
+  }
+});
+
+test('every keyword is documented in the keyword guide', () => {
+  const documented = new Set();
+  for (const entry of content.KEYWORD_GUIDE) for (const word of entry.words) documented.add(word);
+  for (const alias of Object.keys(interp.KEYWORD_ALIASES)) documented.add(alias);
+  const missing = [...interp.KEYWORDS].filter(word => !documented.has(word));
+  assert.deepEqual(missing, [], 'keywords with no guide entry: ' + missing.join(', '));
+});
+
+test('every built-in is mentioned in the docs or the keyword guide', () => {
+  const corpus = APP_SOURCE;
+  const missing = [...interp.BUILTIN_NAMES].filter(name => !new RegExp('\\b' + name + '\\b').test(corpus));
+  assert.deepEqual(missing, [], 'built-ins that are never documented: ' + missing.join(', '));
+});
+
+test('every built-in has a working implementation', () => {
+  const missing = [...interp.BUILTIN_NAMES].filter(name => !interp.BUILTINS.has(name));
+  assert.deepEqual(missing, [], 'built-ins declared but not defined: ' + missing.join(', '));
+});
+
+test('every documented built-in appears in a doc example or the reference table', () => {
+  const table = APP_SOURCE.slice(APP_SOURCE.indexOf('Mga Madalas Gamitin'), APP_SOURCE.indexOf('Kapag may error'));
+  const missing = [...interp.BUILTIN_NAMES].filter(name => !table.includes(name));
+  assert.deepEqual(missing, [], 'built-ins missing from the reference table: ' + missing.join(', '));
+});

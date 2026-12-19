@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AGILA — a browser-based programming language and IDE that uses Filipino keywords. Write, run, and debug code with lessons, examples, and challenges.">
+<meta name="color-scheme" content="dark light">
+<title>AGILA — Programming sa Filipino</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230038A8'/%3E%3Cpath d='M8 22l6-12 4 8 2-4 4 8z' fill='%23FCD116'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="madilim">
+<div id="app">
+  <div id="storageWarning" class="storage-warning" role="alert" hidden>
+    <span></span>
+    <button type="button" aria-label="Isara ang babala">✕</button>
+  </div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 7v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-5z"/><path d="M12 8v6M9 11h6"/></svg>
+      </div>
+      <div><h1>AGILA</h1><p>PROGRAMMING SA FILIPINO</p></div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnRun" class="btn btn-run" title="Takbo (Ctrl+Enter)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+        <span>Takbo</span>
+      </button>
+      <button id="btnPause" class="btn btn-pause" title="Pause / Resume" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <span id="btnPauseLabel">Pause</span>
+      </button>
+      <button id="btnStep" class="btn btn-step" title="Step (isang linya)" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,4 15,12 5,20"/><rect x="17" y="4" width="3" height="16"/></svg>
+        <span>Step</span>
+      </button>
+      <button id="btnStop" class="btn btn-stop" title="Tigil" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        <span>Tigil</span>
+      </button>
+    </div>
+  </header>
+  <div class="workspace">
+    <nav class="rail">
+      <button class="rail-btn" data-view="explorer" title="File Explorer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+      </button>
+      <button class="rail-btn" data-view="docs" title="Docs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      </button>
+      <button class="rail-btn" data-view="keywords" title="Mga Keyword">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
+      </button>
+      <button class="rail-btn" data-view="examples" title="Examples">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16,18 22,12 16,6"/><polyline points="8,6 2,12 8,18"/></svg>
+      </button>
+      <button class="rail-btn" data-view="lessons" title="Guided Lessons">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M8 7h8M8 11h8"/></svg>
+      </button>
+      <button class="rail-btn" data-view="challenges" title="Challenges">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M7 6H4v2a4 4 0 004 4M17 6h3v2a4 4 0 01-4 4"/></svg>
+      </button>
+      <button class="rail-btn" data-view="inspector" title="Variables">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+      <button class="rail-btn" data-view="slots" title="Save Slots">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>
+      </button>
+      <button class="rail-btn" data-view="goals" title="Goals">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      </button>
+      <button class="rail-btn" data-view="license" title="License">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+      </button>
+      <button class="rail-btn" data-view="settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <button class="rail-btn" data-view="about" title="About">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      </button>
+    </nav>
+    <aside class="drawer" id="drawer">
+      <div class="drawer-head">
+        <h2 id="drawerTitle">Explorer</h2>
+        <button id="drawerClose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+    <main class="main">
+      <section class="editor-pane">
+        <div class="pane-head">
+          <div class="file-tabs" id="fileTabs" role="tablist" aria-label="Open files"></div>
+          <span id="editorStatus">Handa</span>
+        </div>
+        <div class="find-bar" id="findBar">
+          <input type="text" id="findInput" placeholder="Hanapin...">
+          <button class="find-btn" id="findPrev">Prev</button>
+          <button class="find-btn" id="findNext">Next</button>
+          <input type="text" id="replaceInput" placeholder="Palitan ng...">
+          <button class="find-btn" id="replaceBtn">Palitan</button>
+          <button class="find-btn" id="replaceAllBtn">Lahat</button>
+          <button class="find-btn" id="findClose">X</button>
+        </div>
+        <div class="editor">
+          <div class="gutter" id="gutter"></div>
+          <div class="code-area" id="codeArea">
+            <pre id="highlight" aria-hidden="true"></pre>
+            <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+            <div class="error-overlay" id="errorOverlay"></div>
+            <div class="autocomplete" id="autocomplete"></div>
+          </div>
+        </div>
+      </section>
+      <section class="terminal-pane" id="terminalPane">
+        <div class="pane-head">
+          <span class="term-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,17 10,11 4,5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Terminal
+          </span>
+          <div>
+            <span id="termStatus" class="term-status" role="status" aria-live="polite">Handa</span>
+            <button class="mini" id="btnTermToggle" title="Itago ang terminal" aria-label="Itago ang terminal" aria-expanded="true">▾</button>
+          </div>
+        </div>
+        <div class="term-out" id="termOut" role="log" aria-live="polite" aria-relevant="additions text" tabindex="0" aria-label="Terminal output"></div>
+        <div class="term-input-row" id="termInputRow">
+          <span class="term-prompt" id="termPrompt" aria-hidden="true">agila ›</span>
+          <input id="termInput" type="text" autocomplete="off" spellcheck="false" aria-label="AGILA terminal command" />
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="src/interpreter.js"></script>
+<script src="src/content.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

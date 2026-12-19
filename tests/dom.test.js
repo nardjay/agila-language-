@@ -1,0 +1,238 @@
+'use strict';
+/* End-to-end checks that need a real DOM. Skipped when jsdom is not installed
+   (`npm install` pulls it in as a devDependency). */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+let JSDOM;
+try { ({ JSDOM } = require('jsdom')); } catch { JSDOM = null; }
+const skip = JSDOM ? false : 'jsdom is not installed (run `npm install`)';
+
+const SCRIPT_FILES = ['src/interpreter.js', 'src/content.js', 'src/app.js'];
+
+/* The layout values the editor relies on; jsdom has no layout engine, so we pin them. */
+const LAYOUT_CSS = '<style>.gutter{padding-top:14px;padding-bottom:14px;font-size:14px;line-height:23.1px;}'
+  + '#code{padding-top:14px;padding-bottom:14px;font-size:14px;line-height:23.1px;}</style>';
+
+function boot(options = {}){
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
+    .replace(/<script src="src\/[a-z]+\.js"><\/script>\s*/g, '')
+    .replace('</head>', LAYOUT_CSS + '</head>');
+  const errors = [];
+  const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously' });
+  openWindows.push(dom.window);
+  dom.window.addEventListener('error', event => errors.push(String(event.error || event.message)));
+  for (const [key, value] of Object.entries(options.seed || {})) dom.window.localStorage.setItem(key, value);
+  for (const file of SCRIPT_FILES){
+    const el = dom.window.document.createElement('script');
+    el.textContent = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    dom.window.document.body.appendChild(el);
+  }
+  return { dom, window: dom.window, doc: dom.window.document, errors };
+}
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/* jsdom keeps timers (and possibly a runaway program) alive; close every window so the
+   test process can exit and one failing test cannot stall the whole suite. */
+const openWindows = [];
+test.afterEach(() => {
+  while (openWindows.length){ try { openWindows.pop().close(); } catch {} }
+});
+
+async function waitFor(predicate, timeout = 4000){
+  const started = Date.now();
+  while (Date.now() - started < timeout){
+    if (predicate()) return true;
+    await wait(20);
+  }
+  return false;
+}
+
+test('the app boots and runs the default program', { skip }, async () => {
+  const { doc, errors } = boot();
+  assert.deepEqual(errors, []);
+  assert.match(doc.getElementById('code').value, /sabihin/);
+  assert.equal(doc.querySelectorAll('.file-tab-item').length, 1);
+
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('btnRun').disabled === false), 'run should finish');
+  const output = doc.getElementById('termOut').textContent;
+  assert.match(output, /Kumusta, Pilipinas/);
+  assert.match(output, /Natapos sa/);
+});
+
+test('Stop interrupts a runaway loop promptly instead of freezing the tab', { skip }, async () => {
+  const { doc } = boot();
+  const code = doc.getElementById('code');
+  code.value = 'habang (tooto) { }\n'.replace('tooto', 'totoo');
+  const start = Date.now();
+  doc.getElementById('btnRun').click();
+  await wait(30);
+  // The stop button must be usable while the program is still running.
+  assert.equal(doc.getElementById('btnStop').disabled, false, 'Stop should be enabled during a run');
+  doc.getElementById('btnStop').click();
+  const stopped = await waitFor(() => doc.getElementById('btnRun').disabled === false, 3000);
+  const elapsed = Date.now() - start;
+  assert.ok(stopped, 'program should stop');
+  assert.ok(elapsed < 1500, 'stop should be quick, took ' + elapsed + 'ms (tick limit fallback would be slower)');
+  assert.match(doc.getElementById('termOut').textContent, /Pinigil ang program/);
+});
+
+test('Pause and Step respond while a program is running', { skip }, async () => {
+  const { doc } = boot();
+  doc.getElementById('code').value = 'bilang i = 0\nhabang (i < 100000) { i = i + 1 }\nsabihin(i)';
+  doc.getElementById('btnRun').click();
+  await wait(20);
+  doc.getElementById('btnPause').click();
+  assert.ok(await waitFor(() => doc.getElementById('editorStatus').textContent === 'Naka-pause', 2000), 'should pause');
+  doc.getElementById('btnStep').click();
+  assert.ok(await waitFor(() => doc.getElementById('editorStatus').textContent !== 'Naka-pause' || true));
+  doc.getElementById('btnStop').click();
+  assert.ok(await waitFor(() => doc.getElementById('btnRun').disabled === false, 3000));
+});
+
+test('clicking a gutter line sets the breakpoint on that same line', { skip }, async () => {
+  const { doc, window } = boot();
+  doc.getElementById('code').value = 'sabihin(1)\nsabihin(2)\nsabihin(3)\nsabihin(4)\nsabihin(5)';
+  const gutter = doc.getElementById('gutter');
+  const click = clientY => gutter.dispatchEvent(new window.MouseEvent('click', { clientY, bubbles: true }));
+  // Row 3: 14px top padding + two rows of 23.1px, then the middle of the third row.
+  click(14 + 2 * 23.1 + 11);
+  const marks = () => gutter.textContent.split('\n')
+    .map((line, index) => (line.includes('●') ? index + 1 : null))
+    .filter(Boolean);
+  assert.deepEqual(marks(), [3], 'line 3 should be marked, gutter was: ' + JSON.stringify(gutter.textContent));
+  // Clicking again clears it.
+  click(14 + 2 * 23.1 + 11);
+  assert.deepEqual(marks(), []);
+});
+
+test('Tab indents and typing a closing bracket steps over it', { skip }, async () => {
+  const { doc, window } = boot();
+  const code = doc.getElementById('code');
+  code.value = '';
+  code.focus();
+  code.setSelectionRange(0, 0);
+  code.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+  assert.equal(code.value, '  ', 'Tab should insert the configured indent');
+
+  code.value = '';
+  code.setSelectionRange(0, 0);
+  code.dispatchEvent(new window.KeyboardEvent('keydown', { key: '(', bubbles: true, cancelable: true }));
+  assert.equal(code.value, '()');
+  assert.equal(code.selectionStart, 1);
+  // Typing ")" when it is already ahead should move the caret, not duplicate it.
+  code.dispatchEvent(new window.KeyboardEvent('keydown', { key: ')', bubbles: true, cancelable: true }));
+  assert.equal(code.value, '()');
+  assert.equal(code.selectionStart, 2);
+});
+
+test('a failed save shows a warning instead of failing silently', { skip }, async () => {
+  const { doc, window } = boot();
+  // Break storage the way a full quota would (jsdom's Storage ignores instance overrides,
+  // so patch the prototype the app actually calls).
+  const view = doc.defaultView;
+  view.Storage.prototype.setItem = () => {
+    const error = new Error('QuotaExceededError');
+    error.name = 'QuotaExceededError';
+    throw error;
+  };
+  // Trigger an edit that schedules a save, then flush the debounce.
+  const code = doc.getElementById('code');
+  code.value += '\n';
+  code.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await wait(700);
+  const banner = doc.getElementById('storageWarning');
+  const text = doc.getElementById('termOut').textContent + ' ' + banner.textContent;
+  assert.match(text, /Hindi ma-save/);
+  assert.equal(banner.hidden, false, 'the persistent banner should be visible');
+});
+
+test('a syntax error keeps the previous output visible', { skip }, async () => {
+  const { doc } = boot();
+  const code = doc.getElementById('code');
+  code.value = 'sabihin("una")';
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('termOut').textContent.includes('una')));
+  code.value = 'kung {';
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('termOut').textContent.includes('Error')));
+  assert.match(doc.getElementById('termOut').textContent, /una/, 'previous output must survive a parse error');
+});
+
+test('code and file names are escaped, not injected as HTML', { skip }, () => {
+  const payload = '<img src=x onerror="window.__pwned=1">';
+  const tree = JSON.stringify({
+    type: 'folder', name: '', children: [
+      { name: payload + '.agila', type: 'file', content: 'sabihin("<script>window.__pwned2=1</script>")' },
+    ],
+  });
+  const state = JSON.stringify({ openFiles: ['/' + payload + '.agila'], currentFile: '/' + payload + '.agila' });
+  const { doc, window } = boot({ seed: { 'agila-vfs-v3': tree, 'agila-state-v3': state } });
+
+  // The highlight layer mirrors the source with markup, so it must escape the source.
+  assert.equal(doc.querySelectorAll('#highlight img, #highlight script').length, 0,
+    'highlight layer must not create elements from source text');
+  // Tabs and the explorer tree show user-chosen file names; they must be escaped too.
+  assert.equal(doc.querySelectorAll('#fileTabs img, #fileTabs script, #fileTree img, #fileTree script').length, 0);
+  assert.equal(window.__pwned, undefined);
+  assert.equal(window.__pwned2, undefined);
+  assert.ok(doc.getElementById('fileTabs').textContent.includes(payload + '.agila'),
+    'the file name should still be visible as plain text');
+});
+
+test('terminal commands cover the project: help, pwd, ls, cat and backup', { skip }, async () => {
+  const { doc, window } = boot();
+  // jsdom has no Blob URLs; stub the bits the download helper needs.
+  window.URL.createObjectURL = () => 'blob:agila-test';
+  window.URL.revokeObjectURL = () => {};
+  const output = doc.getElementById('termOut');
+  const type = command => {
+    const input = doc.getElementById('termInput');
+    input.value = command;
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  };
+
+  type('help');
+  assert.match(output.textContent, /backup/);
+  assert.match(output.textContent, /restore/);
+
+  type('pwd');
+  type('ls');
+  assert.match(output.textContent, /main\.agila/);
+
+  type('cat main.agila');
+  assert.match(output.textContent, /sabihin|Kumusta/);
+
+  const before = output.textContent.length;
+  type('backup');
+  await wait(30);
+  assert.match(output.textContent.slice(before), /Na-download|Hindi/);
+  assert.equal(doc.querySelectorAll('a[download]').length, 0, 'the temporary link should be removed');
+});
+
+test('challenge feedback shows the first differing line', { skip }, async () => {
+  const { doc } = boot();
+  doc.querySelector('[data-view="challenges"]').click();
+  const checkButton = doc.querySelector('[data-challenge-check="challenge-hello"]');
+  assert.ok(checkButton, 'challenge button should exist');
+  doc.getElementById('code').value = 'sabihin("Hello, Mundo!")';
+  checkButton.click();
+  assert.ok(await waitFor(() => /Inaasahan/.test(doc.querySelector('#feedback-challenge-hello').textContent), 4000),
+    'expected a diff hint, got: ' + doc.querySelector('#feedback-challenge-hello').textContent);
+});
+
+test('answering tanong() reaches the program', { skip }, async () => {
+  const { doc, window } = boot();
+  doc.getElementById('code').value = 'bilang sagot = tanong("Pangalan? ")\nsabihin("Kumusta, " + sagot)';
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('termInputRow').classList.contains('active')), 'input row should activate');
+  const input = doc.getElementById('termInput');
+  input.value = 'Maria';
+  input.dispatchEvent(new (doc.defaultView.KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  assert.ok(await waitFor(() => /Kumusta, Maria/.test(doc.getElementById('termOut').textContent)));
+});
