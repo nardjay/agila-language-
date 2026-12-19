@@ -1,0 +1,16 @@
+{
+  "name": "agila-language",
+  "version": "3.1.0",
+  "private": true,
+  "description": "AGILA — a Filipino programming language with a browser IDE (editor, interpreter, lessons, challenges).",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test tests/*.test.js",
+    "test:unit": "node --test tests/language.test.js tests/modules.test.js tests/errors.test.js tests/content.test.js tests/vfs.test.js",
+    "test:dom": "node --test tests/dom.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}
