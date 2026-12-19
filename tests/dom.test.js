@@ -26,6 +26,9 @@ function boot(options = {}){
   openWindows.push(dom.window);
   dom.window.addEventListener('error', event => errors.push(String(event.error || event.message)));
   for (const [key, value] of Object.entries(options.seed || {})) dom.window.localStorage.setItem(key, value);
+  // Layout is not emulated, so tests that need a viewport size or a pointer type pin them.
+  if (options.innerHeight) Object.defineProperty(dom.window, 'innerHeight', { value: options.innerHeight, configurable: true });
+  if (options.matchMedia) dom.window.matchMedia = options.matchMedia;
   for (const file of SCRIPT_FILES){
     const el = dom.window.document.createElement('script');
     el.textContent = fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -476,4 +479,46 @@ test('Escape closes the find bar after jumping with Enter', { skip }, async () =
   press(code, { key: 'f', ctrlKey: true });
   press(findInput, { key: 'Escape' });
   assert.equal(findBar.classList.contains('active'), false);
+});
+
+test('a short viewport folds the terminal so the editor keeps its height', { skip }, async () => {
+  const { doc, window } = boot({ innerHeight: 900 });
+  const pane = doc.querySelector('.terminal-pane');
+  const toggle = doc.getElementById('btnTermToggle');
+  const resizeTo = height => {
+    Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+    window.dispatchEvent(new window.Event('resize'));
+  };
+  assert.equal(pane.classList.contains('collapsed'), false, 'tall windows start with the terminal open');
+
+  resizeTo(375); // landscape phone
+  assert.ok(pane.classList.contains('collapsed'), 'landscape height must not leave the editor a few pixels tall');
+  assert.equal(toggle.textContent, '▸');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+
+  resizeTo(900);
+  assert.equal(pane.classList.contains('collapsed'), false, 'growing back should restore the terminal');
+
+  resizeTo(375);
+  toggle.click(); // the learner re-opens it on purpose
+  assert.equal(pane.classList.contains('collapsed'), false);
+  resizeTo(700);
+  assert.equal(pane.classList.contains('collapsed'), false, 'a manual choice must not be undone');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+});
+
+test('touch devices get welcome copy without keyboard-only hints', { skip }, async () => {
+  // `Ctrl+Enter` and right-click mean nothing on a phone.
+  const coarse = () => ({ matches: true, media: '(pointer: coarse)', addListener(){}, removeListener(){}, addEventListener(){}, removeEventListener(){} });
+  const fine = () => ({ matches: false, media: '(pointer: coarse)', addListener(){}, removeListener(){}, addEventListener(){}, removeEventListener(){} });
+
+  const touch = boot({ matchMedia: coarse });
+  const touchText = touch.doc.getElementById('termOut').textContent;
+  assert.match(touchText, /I-tap ang Takbo/, 'touch copy should name the on-screen button');
+  assert.doesNotMatch(touchText, /Ctrl\+Enter|Right-click/, 'no desktop-only shortcuts on touch');
+
+  const desktop = boot({ matchMedia: fine });
+  const deskText = desktop.doc.getElementById('termOut').textContent;
+  assert.match(deskText, /Ctrl\+Enter/);
+  assert.match(deskText, /Right-click/);
 });

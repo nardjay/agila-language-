@@ -158,3 +158,41 @@ test('the drawer keeps its contents at full width while it animates shut', () =>
   assert.match(css, /@media \(max-width:1000px\)\{\.drawer\{--drawer-w:320px;/, 'tablet width override');
   assert.match(css, /\.drawer-head,\.drawer-body\{min-width:0;\}/, 'the mobile overlay resets the min-width');
 });
+
+test('phones get a bottom rail, a slimmer gutter and a shorter terminal', () => {
+  // The report caught a 46px vertical rail plus a wide gutter leaving ~28 characters of
+  // code width on a 375px phone, and a 260px terminal squeezing the editor in landscape.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  const block = header => {
+    const start = css.indexOf(header);
+    assert.ok(start >= 0, header + ' should exist');
+    let depth = 0;
+    for (let i = css.indexOf('{', start); i < css.length; i++){
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}' && --depth === 0) return css.slice(start, i + 1);
+    }
+    throw new Error('unbalanced block: ' + header);
+  };
+
+  const phone = block('@media (max-width:700px)');
+  assert.match(phone, /\.rail\{order:2;/, 'the rail should be ordered after the editor');
+  assert.match(phone, /\.rail\{[^}]*flex-direction:row;/, 'the rail should become a horizontal bar');
+  assert.match(phone, /\.rail\{[^}]*overflow-x:auto;/, 'the bottom rail should scroll sideways');
+  assert.match(phone, /\.drawer\{position:absolute;top:0;left:0;right:0;bottom:52px;/, 'the overlay must respect the bottom rail');
+  assert.match(phone, /\.topbar-actions \.btn span\{display:inline;\}/, 'Takbo/Pause/Step/Tigil keep their labels');
+  assert.match(phone, /\.gutter\{min-width:34px;/, 'the gutter should get narrower on phones');
+  assert.match(phone, /\.code-area pre,\.code-area textarea\{padding:12px;font-size:min\(var\(--fs\),13px\);\}/,
+    'code should shrink but never ignore a smaller user font size');
+  assert.match(phone, /\.terminal-pane\{flex:0 1 190px;\}/, 'the terminal should not eat most of the screen');
+
+  const narrow = block('@media (max-width:430px)');
+  assert.match(narrow, /font-size:min\(var\(--fs\),12\.5px\)/, 'narrow phones shrink the code a little more');
+  assert.match(narrow, /\.gutter\{min-width:26px;/, 'and the gutter along with it');
+
+  const landscape = block('@media (max-height:520px) and (min-width:701px)');
+  assert.match(landscape, /\.rail\{flex-wrap:wrap;/, 'short viewports wrap the rail into two columns');
+  assert.match(landscape, /\.editor-pane\{min-height:96px;\}/, 'the editor must keep a usable height');
+  assert.match(landscape, /\.terminal-pane\{flex:0 1 170px;\}/, 'the terminal shrinks before the editor does');
+
+  assert.match(css, /\.term-out\{flex:1;min-height:0;/, 'the output area must be allowed to shrink and scroll');
+});

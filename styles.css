@@ -132,7 +132,7 @@ body[data-theme="maliwanag"] .brand h1{background:linear-gradient(90deg,#b8860b,
 .terminal-pane #btnTermToggle{font-size:14px;line-height:1;}
 .terminal-pane .mini svg{width:13px;height:13px;}
 .terminal-pane .mini:hover{background:var(--bg4);color:var(--text);}
-.term-out{flex:1;overflow-y:auto;padding:10px 16px 4px;font-family:var(--ff);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;scrollbar-gutter:stable;}
+.term-out{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 16px 10px;font-family:var(--ff);font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;scrollbar-gutter:stable;}
 .term-out:focus{outline:none;}
 .term-line{min-height:1.6em;}
 .term-line.sys,.term-line .sys{color:var(--muted);font-style:normal;}
@@ -268,19 +268,67 @@ body[data-theme="maliwanag"] .storage-warning button{border-color:#f0b27a;color:
 
 .challenge-diff{margin:8px 0 0;padding:8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);font-family:var(--ff);font-size:11.5px;white-space:pre-wrap;color:var(--text);}
 
-/* ---- mobile: the drawer becomes an overlay instead of squeezing the editor ---- */
+/* ---- mobile: rail moves to the bottom so the editor keeps its width ---- */
 @media (max-width:700px){
   .topbar{height:auto;min-height:52px;padding:6px 10px;flex-wrap:wrap;gap:6px;}
   .brand h1{font-size:15px;letter-spacing:2px;}
   .brand .logo{width:30px;height:30px;}
-  .rail{width:46px;flex:0 0 46px;}
-  .rail-btn{width:34px;height:34px;}
-  .workspace{position:relative;}
-  .drawer{position:absolute;top:0;left:46px;right:0;bottom:0;width:auto;z-index:18;box-shadow:0 10px 40px rgba(0,0,0,.55);transition:none;}
+  /* The action labels stay visible: icon-only buttons teach a beginner nothing. */
+  .topbar-actions{flex:1 1 100%;gap:5px;flex-wrap:nowrap;}
+  .topbar-actions .btn{flex:1 1 0;justify-content:center;padding:7px 6px;font-size:11.5px;}
+  .topbar-actions .btn span{display:inline;}
+  .workspace{position:relative;flex-direction:column;}
+  /* A scrollable bottom rail beats a 46px vertical strip on a phone: 12 icons at 40px. */
+  .rail{order:2;width:100%;flex:0 0 52px;height:52px;flex-direction:row;align-items:center;gap:2px;
+    padding:0 8px;overflow-x:auto;overflow-y:hidden;border-right:none;border-top:1px solid var(--border);scrollbar-width:thin;}
+  .rail-btn{width:40px;height:40px;flex:0 0 auto;}
+  .drawer{position:absolute;top:0;left:0;right:0;bottom:52px;width:auto;z-index:18;box-shadow:0 10px 40px rgba(0,0,0,.55);transition:none;}
   .drawer-head,.drawer-body{min-width:0;}
   .drawer:not(.open){display:none;}
   .drawer.open{width:auto;flex:0 0 auto;}
+  /* Slimmer chrome and a hair smaller code font so starter lines still fit. */
+  .pane-head{padding:4px 10px;}
+  .gutter{min-width:34px;padding:12px 6px 12px 8px;font-size:min(var(--fs),13px);}
+  .code-area pre,.code-area textarea{padding:12px;font-size:min(var(--fs),13px);}
+  .terminal-pane{flex:0 1 190px;}
   .learning-card,.challenge-card{padding:10px;}
+}
+
+/* ---- very narrow phones: shave the last few characters back for the code ---- */
+@media (max-width:430px){
+  .gutter{min-width:26px;padding:12px 4px 12px 6px;font-size:min(var(--fs),12.5px);}
+  .code-area pre,.code-area textarea{padding:12px 10px;font-size:min(var(--fs),12.5px);}
+}
+
+/* ---- short viewports (landscape phones, tiny windows) ---- */
+@media (max-height:520px) and (min-width:701px){
+  .topbar{height:auto;min-height:44px;padding:4px 10px;}
+  .brand .logo{width:28px;height:28px;}
+  .brand h1{font-size:14px;}
+  .brand p{display:none;}
+  .topbar-actions .btn{padding:5px 7px;font-size:11px;}
+  /* Two columns of icons fit the short height where one long column scrolls out of sight. */
+  .rail{flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:2px;padding:4px;width:76px;flex:0 0 76px;}
+  .rail-btn{width:32px;height:32px;}
+  .rail-btn svg{width:16px;height:16px;}
+  .pane-head{padding:3px 10px;min-height:30px;}
+  .editor-pane{min-height:96px;}
+  .terminal-pane{flex:0 1 170px;}
+  .terminal-pane.collapsed{flex-basis:32px;}
+}
+
+@media (max-height:520px) and (max-width:700px){
+  .topbar{min-height:44px;padding:4px 8px;}
+  .brand p{display:none;}
+  .topbar-actions .btn{padding:5px 4px;font-size:11px;}
+  .topbar-actions .btn span{display:none;}
+  .rail{flex-basis:44px;height:44px;padding:0 6px;}
+  .rail-btn{width:34px;height:34px;}
+  .drawer{bottom:44px;}
+  .pane-head{padding:3px 10px;min-height:30px;}
+  .editor-pane{min-height:96px;}
+  .terminal-pane{flex:0 1 130px;}
+  .terminal-pane.collapsed{flex-basis:32px;}
 }
 
 /* Inline text dialog: replaces the native prompt() for file/folder/slot names. */
