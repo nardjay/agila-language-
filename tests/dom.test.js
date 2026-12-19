@@ -185,6 +185,23 @@ test('code and file names are escaped, not injected as HTML', { skip }, () => {
     'the file name should still be visible as plain text');
 });
 
+test('the keyword panel renders class parts and module imports', { skip }, () => {
+  const { doc } = boot();
+  doc.querySelector('[data-view="keywords"]').click();
+  const cards = [...doc.querySelectorAll('#keywordList .keyword-card')];
+  assert.ok(cards.length >= 30, 'expected at least 30 cards, found ' + cards.length);
+  const words = cards.map(card => card.querySelector('.keyword-words').textContent);
+  for (const word of ['angkat', 'bagong', 'sarili', 'magulang']){
+    assert.ok(words.some(text => text.trim() === word), word + ' should be a card, cards: ' + words.length);
+  }
+  const groups = [...doc.querySelectorAll('#keywordGroup option')].map(option => option.value);
+  assert.ok(groups.includes('Modulo'), 'group filter should offer Modulo, got: ' + groups.join(', '));
+  const importCard = cards.find(card => card.textContent.includes('angkat'));
+  assert.equal(importCard.dataset.group, 'Modulo');
+  // The example on the card must be the runnable one from the guide.
+  assert.match(importCard.dataset.example, /angkat\("math"\)/);
+});
+
 test('terminal commands cover the project: help, pwd, ls, cat and backup', { skip }, async () => {
   const { doc, window } = boot();
   // jsdom has no Blob URLs; stub the bits the download helper needs.

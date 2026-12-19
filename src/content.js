@@ -28,6 +28,10 @@ const KEYWORD_GUIDE = [
   { words:['paulit','ulit'], meaning:'Ulitin ang isang block nang ilang beses. Ulit ang mas maikling alias.', example:'ulit (2) { sabihin("Hi") }' },
   { words:['klase'], meaning:'Gumawa ng hulmahan para gumawa ng magkakaparehong object na may sariling detalye.', example:'klase Hayop { gawin ingay() { ibalik "..." } } lagay h = Hayop(); sabihin(h.ingay())' },
   { words:['mana','mula'], meaning:'Sa klase, sabihin kung anong parent class ang mamanahan. Mas madaling alias ang mula.', example:'klase Hayop { gawin ingay() { ibalik "..." } } klase Aso mula Hayop { gawin ingay() { ibalik "Aw-aw!" } } lagay a = Aso(); sabihin(a.ingay())' },
+  { words:['bagong'], meaning:'Ang constructor ng klase: tumatakbo ito sa tuwing gumagawa ka ng object gamit ang pangalan ng klase.', example:'klase Tao { gawin bagong(pangalan) { sarili.pangalan = pangalan } } lagay t = Tao("Mia"); sabihin(t.pangalan)' },
+  { words:['sarili'], meaning:'Ang object mismo habang nasa loob ng method (parang this sa ibang wika). Dito nakalagay ang sariling detalye ng object.', example:'klase Tao { gawin bagong(n) { sarili.n = n } gawin kumusta() { ibalik "Kumusta, " + sarili.n } } sabihin(Tao("Mia").kumusta())' },
+  { words:['magulang'], meaning:'Sa loob ng anak na klase, tawagin ang constructor o method ng parent gamit ang magulang.bagong(...) o magulang.<method>(...).', example:'klase Tao { gawin bagong(n) { sarili.n = n } } klase Guro mana Tao { gawin bagong(n) { magulang.bagong(n) } } sabihin(Guro("Mia").n)' },
+  { words:['angkat'], meaning:'I-load ang module: ang mga kasama na (math, random, time, string, list) o ang .agila file sa project. Ang landas na walang / sa unahan ay hinahanap muna sa folder ng kasalukuyang file.', example:'lagay math = angkat("math")\nsabihin(math.pi)\nsabihin(math.ugat(144))' },
 ];
 
 const EXAMPLES = [
