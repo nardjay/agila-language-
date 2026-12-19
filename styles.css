@@ -277,3 +277,21 @@ body[data-theme="maliwanag"] .storage-warning button{border-color:#f0b27a;color:
   .drawer.open{width:auto;flex:0 0 auto;}
   .learning-card,.challenge-card{padding:10px;}
 }
+
+/* Inline text dialog: replaces the native prompt() for file/folder/slot names. */
+.prompt-overlay{
+  position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+  padding:16px; background:rgba(3,8,16,.55); backdrop-filter:blur(2px);
+}
+.prompt-box{
+  width:min(360px,100%); display:flex; flex-direction:column; gap:10px;
+  padding:16px; border:1px solid var(--border); border-radius:12px;
+  background:var(--bg2); box-shadow:0 18px 48px rgba(0,0,0,.45);
+}
+.prompt-title{font-size:12px; font-weight:600; color:var(--text); letter-spacing:.2px;}
+.prompt-input{
+  width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border);
+  background:var(--bg); color:var(--text); font-family:var(--ff); font-size:13px;
+}
+.prompt-input:focus{outline:2px solid var(--accent); outline-offset:1px;}
+.prompt-actions{display:flex; justify-content:flex-end; gap:8px;}

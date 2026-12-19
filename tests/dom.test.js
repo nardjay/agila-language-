@@ -148,6 +148,10 @@ test('clicking a gutter line sets the breakpoint on that same line', { skip }, a
     .map((line, index) => (line.includes('●') ? index + 1 : null))
     .filter(Boolean);
   assert.deepEqual(marks(), [3], 'line 3 should be marked, gutter was: ' + JSON.stringify(gutter.textContent));
+  // The marker must be an element, not escaped text that widens the gutter.
+  assert.equal(gutter.querySelectorAll('span.bp').length, 1);
+  assert.doesNotMatch(gutter.textContent, /<span/, 'gutter must not show literal markup');
+  assert.equal(gutter.querySelectorAll('span').length, 1);
   // Clicking again clears it.
   click(14 + 2 * 23.1 + 11);
   assert.deepEqual(marks(), []);
@@ -171,6 +175,90 @@ test('Tab indents and typing a closing bracket steps over it', { skip }, async (
   code.dispatchEvent(new window.KeyboardEvent('keydown', { key: ')', bubbles: true, cancelable: true }));
   assert.equal(code.value, '()');
   assert.equal(code.selectionStart, 2);
+});
+
+test('the Variables panel shows the value at the paused statement', { skip }, async () => {
+  const { doc, window } = boot();
+  doc.getElementById('code').value = 'bilang total = 0\ntotal = total + 1\ntotal = total + 1\nsabihin(total)';
+  doc.querySelector('[data-view="inspector"]').click();
+  // Breakpoint on the final line: by then both increments have run.
+  doc.getElementById('gutter').dispatchEvent(new window.MouseEvent('click', { clientY: 14 + 3 * 23.1 + 11, bubbles: true }));
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('editorStatus').textContent === 'Naka-pause', 4000));
+  await wait(80);
+  const rows = [...doc.querySelectorAll('#drawerBody .inspector-row')].map(row => row.textContent.replace(/\s+/g, ' ').trim());
+  assert.ok(rows.some(text => /total\s+numero\s+2/.test(text)), 'expected total = 2, panel showed: ' + JSON.stringify(rows));
+});
+
+test('Tigil while paused stops the program instead of stepping once', { skip }, async () => {
+  const { doc, window } = boot();
+  doc.getElementById('code').value = 'bilang i = 0\ni = i + 1\ni = i + 1\ni = i + 1\nsabihin(i)';
+  for (const line of [2, 3, 4]){
+    doc.getElementById('gutter').dispatchEvent(new window.MouseEvent('click', { clientY: 14 + (line - 1) * 23.1 + 11, bubbles: true }));
+  }
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('editorStatus').textContent === 'Naka-pause', 4000));
+  await wait(60);
+
+  doc.getElementById('btnStop').click();
+  assert.ok(await waitFor(() => doc.getElementById('btnRun').disabled === false, 3000));
+  await wait(80);
+  assert.notEqual(doc.getElementById('editorStatus').textContent, 'Naka-pause', 'still paused after Tigil');
+  assert.match(doc.getElementById('termOut').textContent, /Pinigil ang program/);
+});
+
+test('file names are asked with the in-app dialog, not window.prompt', { skip }, async () => {
+  const { doc, window } = boot();
+  let nativePromptUsed = false;
+  window.prompt = () => { nativePromptUsed = true; return 'nope'; };
+  doc.querySelector('[data-view="explorer"]').click();
+
+  doc.getElementById('fsNewFile').click();
+  const overlay = doc.querySelector('.prompt-overlay');
+  assert.ok(overlay, 'expected the inline dialog');
+  assert.equal(doc.querySelectorAll('.prompt-box input').length, 1);
+
+  const input = doc.querySelector('.prompt-box input');
+  input.value = 'gawain.agila';
+  doc.querySelector('.prompt-box').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+
+  assert.equal(doc.querySelector('.prompt-overlay'), null, 'the dialog should close');
+  await wait(30);
+  assert.equal(nativePromptUsed, false, 'window.prompt must not be used');
+  assert.match(doc.getElementById('fileTree').textContent, /gawain\.agila/);
+
+  // Escape cancels without creating anything.
+  doc.getElementById('fsNewFile').click();
+  const second = doc.querySelector('.prompt-overlay');
+  second.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  assert.equal(doc.querySelector('.prompt-overlay'), null);
+  assert.equal(doc.querySelectorAll('.prompt-overlay').length, 0);
+});
+
+test('creating a file in the terminal refreshes the open Explorer', { skip }, async () => {
+  const { doc, window } = boot();
+  doc.querySelector('[data-view="explorer"]').click();
+  assert.doesNotMatch(doc.getElementById('fileTree').textContent, /temp\.agila/);
+
+  const input = doc.getElementById('termInput');
+  input.value = 'new temp.agila';
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  assert.ok(await waitFor(() => /temp\.agila/.test(doc.getElementById('fileTree').textContent), 2000),
+    'the explorer tree should list the new file');
+  assert.equal(doc.getElementById('drawer').classList.contains('open'), true, 'the explorer should stay open');
+});
+
+test('editing clears the stale red error marker', { skip }, async () => {
+  const { doc, window } = boot();
+  const code = doc.getElementById('code');
+  code.value = 'sabihin([1] + 2)';
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.querySelectorAll('#errorOverlay .error-line-marker').length > 0, 3000));
+
+  code.value = 'sabihin("maayos na")';
+  code.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(doc.querySelectorAll('#errorOverlay .error-line-marker').length, 0,
+    'the marker should disappear as soon as the user edits');
 });
 
 test('a failed save shows a warning instead of failing silently', { skip }, async () => {

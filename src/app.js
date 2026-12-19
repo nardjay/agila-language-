@@ -196,7 +196,9 @@ function runTerminalCommand(raw){
     let path = newArg.startsWith('/') ? newArg : '/' + newArg;
     if (!/\.agila$/i.test(path)) path += '.agila';
     if (!VFS.createFile(path, '')){ termWriteErr('Hindi nagawa ang file. Tiyaking existing ang folder at wala pang kaparehong pangalan.'); return; }
-    openFile(path); saveState(); termWriteOk('Nagawa at binuksan: ' + path); return;
+    openFile(path); saveState();
+    if (currentView === 'explorer') renderExplorer();
+    termWriteOk('Nagawa at binuksan: ' + path); return;
   }
   if (name === 'save'){
     if (state.currentFile) VFS.write(state.currentFile, elCode.value);
@@ -414,7 +416,9 @@ function updateGutter(src){
     if (breakpoints.has(i)) html += '<span class="bp">●</span>\n';
     else html += i + '\n';
   }
-  elGutter.textContent = html;
+  // Markup, not text: textContent showed the literal <span> and widened the gutter.
+  // The only dynamic part is the line number, so there is nothing to escape.
+  elGutter.innerHTML = html;
 }
 function refreshEditor(){
   const src = elCode.value;
@@ -430,6 +434,8 @@ function syncScroll(){
 elCode.addEventListener('scroll', syncScroll);
 elCode.addEventListener('input', () => {
   refreshEditor();
+  // The red marker from the previous run is stale the moment the code changes.
+  clearErrorOverlay();
   if (state.currentFile) VFS.write(state.currentFile, elCode.value);
   scheduleSave();
   if (state.autoRun) scheduleAutoRun();
@@ -510,6 +516,66 @@ elGutter.addEventListener('click', (e) => {
 });
 
 function setStatus(text, cls){ elStatus.textContent = text; elStatus.className = cls || ''; }
+
+/* Inline dialog for the few places that need a name from the user. Native prompt()
+   blocks mobile keyboards, cannot be styled and is unavailable in some embedded
+   browsers, so the app asks with its own small form. Resolves to the text or null. */
+let promptResolve = null;
+function askText(options = {}){
+  const title = options.title || '';
+  const value = options.value || '';
+  const placeholder = options.placeholder || '';
+  if (promptResolve){ const previous = promptResolve; promptResolve = null; previous(null); }
+  return new Promise(resolve => {
+    promptResolve = resolve;
+    const overlay = document.createElement('div');
+    overlay.className = 'prompt-overlay';
+    const box = document.createElement('form');
+    box.className = 'prompt-box';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    const label = document.createElement('label');
+    label.className = 'prompt-title';
+    label.textContent = title;
+    label.setAttribute('for', 'promptInput');
+    const input = document.createElement('input');
+    input.id = 'promptInput';
+    input.className = 'prompt-input';
+    input.type = 'text';
+    input.value = value;
+    input.placeholder = placeholder;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    const actions = document.createElement('div');
+    actions.className = 'prompt-actions';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn prompt-cancel';
+    cancel.textContent = 'Kanselahin';
+    const ok = document.createElement('button');
+    ok.type = 'submit';
+    ok.className = 'btn btn-run prompt-ok';
+    ok.textContent = 'OK';
+    actions.append(cancel, ok);
+    box.append(label, input, actions);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    const finish = result => {
+      overlay.remove();
+      promptResolve = null;
+      resolve(result);
+    };
+    box.addEventListener('submit', (e) => { e.preventDefault(); finish(input.value.trim() || null); });
+    cancel.addEventListener('click', () => finish(null));
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) finish(null); });
+    overlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); finish(null); }
+    });
+    input.focus();
+    input.select();
+  });
+}
 
 /* Rows are laid out inside the code padding, so overlays and the gutter must account for it. */
 function editorMetrics(){
@@ -630,12 +696,13 @@ function replaceEditorRange(start, end, text){
   }
   elCode.setSelectionRange(start + text.length, start + text.length);
   refreshEditor();
+  clearErrorOverlay();
   if (state.currentFile) VFS.write(state.currentFile, elCode.value);
   scheduleSave();
   runLiveCheck();
   return true;
 }
-function afterEditorEdit(){ refreshEditor(); if (state.currentFile) VFS.write(state.currentFile, elCode.value); scheduleSave(); runLiveCheck(); }
+function afterEditorEdit(){ refreshEditor(); clearErrorOverlay(); if (state.currentFile) VFS.write(state.currentFile, elCode.value); scheduleSave(); runLiveCheck(); }
 
 function getCaretCoordinates(textarea, position){
   const div = document.createElement('div');
@@ -1006,16 +1073,20 @@ async function runProgram(options = {}){
       } else if (ev && ev.type === 'step'){
         currentPauseEnv = ev.env;
         showCurrentLine(ev.line);
+        // Render here, when the statement has already run: rendering after the resume
+        // below showed the value from one statement earlier.
+        if (currentView === 'inspector') renderInspector();
         if (forcePauseOnce){ forcePauseOnce = false; paused = true; }
         if (!options.captureOutput && breakpoints.has(ev.line)) paused = true;
         if (paused){
           setStatus('Naka-pause', 'pause'); setTermStatus('Naka-pause', 'pause');
           updateDebugButtons();
           await new Promise(r => { pausedResolve = r; });
+          // Tigil while paused used to fall through and execute one more statement.
+          if (RUNCTX.stop) throw fatalError('Pinigil ang program.');
           setStatus('Tumatakbo...', 'run'); setTermStatus('Tumatakbo...', 'run');
           updateDebugButtons();
         }
-        if (currentView === 'inspector') renderInspector();
       }
       // Yield to the browser so the UI can paint and Stop/Pause clicks are handled.
       if (++sinceYield >= STEPS_PER_YIELD){
@@ -1255,15 +1326,18 @@ function renderTreeNodes(node, path, depth = 0){
   </div>
   <div class="file-children">${children}</div>`;
 }
-function newFileOrFolder(type){
-  const name = prompt(type === 'file' ? 'Pangalan ng bagong file (halimbawa: test.agila):' : 'Pangalan ng bagong folder:');
+async function newFileOrFolder(type){
+  const name = await askText({
+    title: type === 'file' ? 'Pangalan ng bagong file' : 'Pangalan ng bagong folder',
+    placeholder: type === 'file' ? 'halimbawa: test.agila' : 'halimbawa: mga-gawain',
+  });
   if (!name) return;
   const basePath = getExplorerTargetFolder();
   const fullPath = (basePath === '/' ? '/' : basePath + '/') + name;
   if (type === 'file'){
-    if (!VFS.createFile(fullPath, '')){ alert('Hindi nagawa — baka may existing na.'); return; }
+    if (!VFS.createFile(fullPath, '')){ termWriteErr('Hindi nagawa — baka may existing na.'); return; }
   } else {
-    if (!VFS.createFolder(fullPath)){ alert('Hindi nagawa — baka may existing na.'); return; }
+    if (!VFS.createFolder(fullPath)){ termWriteErr('Hindi nagawa — baka may existing na.'); return; }
   }
   saveState();
   renderExplorer();
@@ -1330,8 +1404,8 @@ function renderSlots(){
   }
   elDrawerBody.innerHTML = html;
 
-  document.getElementById('slotSaveBtn').addEventListener('click', () => {
-    const name = prompt('Pangalan ng slot:');
+  document.getElementById('slotSaveBtn').addEventListener('click', async () => {
+    const name = await askText({ title: 'Pangalan ng slot', placeholder: 'halimbawa: bago-bago' });
     if (!name) return;
     const s = getSlots();
     s[name] = { code: elCode.value, saved: Date.now() };
@@ -2271,21 +2345,34 @@ function showFileMenu(x, y, path, isFolder){
   items.push({ label: path });
   if (isFolder){
     items.push({ id:'newfile', text:'Bagong File', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
-      action: () => { const name = prompt('Pangalan ng bagong file:'); if (name){ const base = path === '/' ? '/' : path + '/'; if (!VFS.createFile(base + name, '')) alert('Hindi nagawa.'); else { saveState(); renderExplorer(); } } } });
+      action: async () => {
+        const name = await askText({ title: 'Pangalan ng bagong file', placeholder: 'halimbawa: test.agila' });
+        if (!name) return;
+        const base = path === '/' ? '/' : path + '/';
+        if (!VFS.createFile(base + name, '')) termWriteErr('Hindi nagawa — baka may existing na.');
+        else { saveState(); renderExplorer(); }
+      } });
     items.push({ id:'newfolder', text:'Bagong Folder', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>',
-      action: () => { const name = prompt('Pangalan ng bagong folder:'); if (name){ const base = path === '/' ? '/' : path + '/'; if (!VFS.createFolder(base + name)) alert('Hindi nagawa.'); else { saveState(); renderExplorer(); } } } });
+      action: async () => {
+        const name = await askText({ title: 'Pangalan ng bagong folder', placeholder: 'halimbawa: mga-gawain' });
+        if (!name) return;
+        const base = path === '/' ? '/' : path + '/';
+        if (!VFS.createFolder(base + name)) termWriteErr('Hindi nagawa — baka may existing na.');
+        else { saveState(); renderExplorer(); }
+      } });
     if (VFS.clipboard) items.push({ id:'paste', text:'I-paste dito', action: () => { pasteInto(path); } });
   } else {
     items.push({ id:'open', text:'Buksan', action: () => { openFile(path); renderExplorer(); } });
   }
   items.push({ separator: true });
   if (!isFolder || path !== '/'){
-    items.push({ id:'rename', text:'Palitan ang Pangalan', action: () => {
-      const old = VFS.basename(path), nn = prompt('Bagong pangalan:', old);
+    items.push({ id:'rename', text:'Palitan ang Pangalan', action: async () => {
+      const old = VFS.basename(path);
+      const nn = await askText({ title: 'Bagong pangalan', value: old });
       if (nn && nn !== old){
         const parentPath = path.slice(0, path.lastIndexOf('/')) || '/';
         const newPath = (parentPath === '/' ? '/' : parentPath + '/') + nn;
-        if (!VFS.rename(path, nn)) alert('Hindi nagawa — pangalan o target ay hindi valid.');
+        if (!VFS.rename(path, nn)) termWriteErr('Hindi nagawa — pangalan o target ay hindi valid.');
         else { renameCurrentPath(path, newPath); saveState(); renderExplorer(); }
       }
     } });
@@ -2311,14 +2398,14 @@ function pasteInto(folderPath){
   if (!VFS.clipboard) return;
   const cb = VFS.clipboard;
   if (cb.node.type === 'folder' && pathIsInside(folderPath, cb.path)){
-    alert('Hindi puwedeng ilagay ang folder sa loob mismo nito.');
+    termWriteErr('Hindi puwedeng ilagay ang folder sa loob mismo nito.');
     return;
   }
   const name = cb.node.name;
   const dest = (folderPath === '/' ? '/' : folderPath + '/') + name;
-  if (VFS.find(dest)){ alert('May existing na: ' + dest); return; }
+  if (VFS.find(dest)){ termWriteErr('May existing na: ' + dest); return; }
   const parent = VFS.parent(dest);
-  if (!parent || parent.type !== 'folder'){ alert('Hindi valid target.'); return; }
+  if (!parent || parent.type !== 'folder'){ termWriteErr('Hindi valid target.'); return; }
   parent.children.push(VFS.copyNode(cb.node));
   if (cb.cut) {
     if (pathIsInside(state.currentFile || '', cb.path)) renameCurrentPath(cb.path, dest);
