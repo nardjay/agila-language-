@@ -80,6 +80,19 @@ test('the licence is MIT everywhere it is shown', () => {
   assert.ok(!/NO-SELLING|DRAFT|no-sue/i.test(APP_SOURCE), 'no draft-licence wording should remain in the app');
 });
 
+test('challenge hints only name variables that the starter declares', () => {
+  // The report caught hint "sabihin(a + b)" against a starter that declares una/pangalawa.
+  const challenge = content.CHALLENGES.find(item => item.id === 'challenge-sum');
+  assert.match(challenge.starter, /bilang una = 7/);
+  assert.match(challenge.starter, /bilang pangalawa = 8/);
+  assert.match(challenge.hint, /una \+ pangalawa/);
+  assert.doesNotMatch(challenge.hint, /\ba \+ b\b/);
+
+  // The loop hint has to show real syntax, not just the idea of a loop.
+  const loop = content.CHALLENGES.find(item => item.id === 'challenge-loop');
+  assert.match(loop.hint, /bawat \(bilang i sa saklaw\(1, 5\)\)/);
+});
+
 test('challenge expectations are well formed', () => {
   for (const challenge of content.CHALLENGES){
     assert.equal(typeof challenge.expected, 'string', challenge.id);
