@@ -1399,125 +1399,43 @@ function renderGoals(){
 function renderLicense(){
   elDrawerBody.innerHTML = `
     <div class="about-flag"></div>
-    <h3>AGILA No-Selling License — Draft</h3>
+    <h3>MIT License</h3>
     <div class="goal-box">
-      <p><strong>Simple version:</strong> puwede mong gamitin, kopyahin, baguhin, at ibahagi ang AGILA nang libre para sa pag-aaral. Hindi puwedeng ibenta o gawing bayad na serbisyo. Pakibasa ang buong rules sa ibaba.</p>
-      <p><strong>Important:</strong> draft ito, hindi legal advice, at hindi garantiya na walang magkakaso. Kailangan pa itong ipasuri sa abogado bago gamitin bilang official license.</p>
+      <p><strong>Simple version:</strong> libreng gamitin, kopyahin, baguhin, at ibahagi ang AGILA — puwede rin itong gamitin sa trabaho o ibenta. Ang tanging hinihingi: huwag alisin ang copyright notice at ang lisensyang ito kapag ipinamahagi mo ito o ang binago mong bersyon.</p>
+      <p><strong>Walang garantiya:</strong> ibinibigay ang AGILA nang "as is". Kung may mabali o may mawalang data habang ginagamit mo ito, wala kang habol sa may-ari. Basahin ang buong teksto sa ibaba o sa <code>LICENSE.md</code>.</p>
     </div>
-    <div class="license-box">AGILA NO-SELLING LICENSE — DRAFT 1.0
+    <div class="license-box">MIT License
 
-Copyright (c) 2026 AGILA project contributors
+Copyright (c) 2026 nardjay
 
-Draft pa rin ang lisensyang ito. Nasa LICENSE.md ang buong teksto
-sa repo, at kailangan pa itong ipasuri sa abogado bago gamitin
-bilang official license. Maaaring may hiwalay na license ang mga
-larawan, fonts, o ibang gawa ng ibang tao.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-1. ANO ANG SAKOP
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Ang "AGILA" sa rules na ito ay ang AGILA code at materials na
-pag-aari ng project owner o pinapayagan niyang i-license.
-Hindi nagiging pag-aari mo ang AGILA dahil ginamit o binago mo
-ito. Ikaw pa rin ang may-ari ng sarili mong bagong code, pero
-huwag isama rito ang gawa ng iba na wala kang karapatang gamitin.
-
-2. ANO ANG PUWEDE MONG GAWIN
-
-Puwede mong gamitin, kopyahin, pag-aralan, baguhin, at ibahagi
-ang AGILA nang libre para sa personal na pag-aaral, research,
-classroom, o community learning.
-
-Kapag nagbahagi ka ng kopya o binagong version:
-- isama ang copyright notice at license na ito;
-- sabihin kung ano ang binago mo; at
-- huwag sabihing official version ito kung hindi inaprubahan
-  ng project owner.
-
-Puwede itong gamitin ng teacher sa klase. Huwag maningil ng
-hiwalay para sa AGILA mismo o sa pag-download nito.
-
-3. ANO ANG HINDI PUWEDE
-
-Hindi puwedeng:
-- ibenta ang AGILA o ang binagong version nito;
-- maningil para sa download, access, install, o hosting nito;
-- ilagay ito sa paid bundle, paywall, o paid membership;
-- gamitin ito sa ad-supported service o para kumita mula sa
-  access sa AGILA; o
-- baguhin lang ang pangalan o kaunting code para subukang
-  ibenta ito bilang ibang produkto.
-
-Kung hindi ka sigurado kung pinapayagan ang plano mo, humingi
-muna ng nakasulat na permission sa project owner.
-
-4. PANGALAN AT LOGO
-
-Hindi nagbibigay ang license na ito ng karapatang gamitin ang
-AGILA name o logo para palabasing endorsed, sponsored, o official
-ang gawa mo. Huwag magpanggap na ikaw ang project owner.
-
-5. WALANG WARRANTY O SUPPORT PROMISE
-
-Ibinibigay ang AGILA "as is" — ibig sabihin, walang pangako na
-lagi itong gagana, walang bugs, ligtas sa lahat ng device, o
-bagay sa lahat ng kailangan mo. Walang pangakong may support,
-updates, o pag-aayos ng bawat issue. Ikaw ang bahala sa backups
-at sa pag-check ng code na pinapatakbo mo.
-
-6. KUNG MAY MASIRA O MAY MAWALA
-
-Hangga't pinapayagan ng batas, hindi mananagot ang project
-owner at contributors sa pagkawala ng files o kita, downtime,
-sira sa device, o iba pang pinsalang dulot ng paggamit o hindi
-paggana ng AGILA. May mga responsibilidad na hindi puwedeng
-alisin ng lisensya sa ilalim ng batas; hindi inaalis ng talatang
-ito ang mga iyon.
-
-7. PANGAKONG HINDI KAKASUHAN PARA SA PINAYAGANG GAMIT
-
-Kung sinusunod mo ang rules na ito at ginagamit mo ang AGILA sa
-paraang pinapayagan dito, nangangako ang project owner na hindi
-ka niya kakasuhan dahil lang sa paggamit, pagkopya, pagbabago,
-o pagbabahagi mo nito para sa libre at noncommercial na pag-aaral.
-
-Limitado lang ang pangakong ito sa rights na pag-aari o hawak ng
-project owner. Hindi nito pinipigilan ang ibang tao o kumpanya
-na magsampa ng claim. Hindi rin ito proteksyon kung ibinenta mo
-ang AGILA, nilabag mo ang rules, o gumamit ka ng gawa ng ibang
-tao nang walang permission. Kaya hindi nito ginagarantiya na
-walang magkakaso sa iyo.
-
-8. MGA GAWA NG IBANG TAO
-
-Hindi sakop ng lisensyang ito ang code, larawan, font, o iba
-pang materyal na pag-aari ng ibang tao. Sundin ang license o
-permission ng may-ari ng mga iyon.
-
-9. KAPAG NILABAG ANG RULES
-
-Kapag nilabag mo nang seryoso ang license na ito, matatapos ang
-permission mong gamitin at ibahagi ang AGILA. Kung puwedeng
-ayusin ang problema, maaaring bigyan ka muna ng project owner
-ng written notice at panahon para ayusin ito.
-
-10. HULING PAALALA
-
-Sundin pa rin ang batas kung saan ka nakatira. Kung may bahagi
-ng license na hindi puwedeng ipatupad, hindi ibig sabihin na
-wala nang bisa ang lahat ng ibang bahagi. Humingi ng legal
-advice kung gagamitin ito sa totoong project o negosyo.
-
-END OF DRAFT</div>
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</div>
     <h3>Mabilis na Buod</h3>
     <table class="ref">
       <tr><th>Gamit</th><th>Pwede?</th></tr>
       <tr><td>Personal na pag-aaral</td><td>Oo, libre</td></tr>
-      <tr><td>Gamit sa classroom o community learning</td><td>Oo, huwag maningil para sa AGILA</td></tr>
-      <tr><td>Kopyahin, baguhin, at ibahagi nang libre</td><td>Oo, isama ang license at sabihin ang binago</td></tr>
-      <tr><td>Ibenta o maningil para sa access</td><td>Hindi</td></tr>
-      <tr><td>Paid hosting, paywall, o ad-supported access</td><td>Hindi</td></tr>
+      <tr><td>Gamit sa classroom o community learning</td><td>Oo, libre</td></tr>
+      <tr><td>Kopyahin, baguhin, at ibahagi</td><td>Oo, isama ang copyright notice at lisensya</td></tr>
+      <tr><td>Ibenta o isama sa bayad na produkto</td><td>Oo, isama pa rin ang notice</td></tr>
+      <tr><td>Alisin ang copyright notice bago ipamahagi</td><td>Hindi</td></tr>
+      <tr><td>Asahan ang warranty o suporta</td><td>Hindi, "as is" ang ibinibigay</td></tr>
     </table>
-    <p class="goal-box"><strong>Hindi nito kayang pigilan ang lahat ng demanda.</strong> Ang no-sue promise ay para lang sa paggamit na pinapayagan ng license at sa rights na hawak ng project owner. Kailangan pa rin ng legal review bago ito gawing official.</p>
+    <p class="goal-box"><strong>Bakit MIT:</strong> pinakamadaling intindihin at pinaka-karaniwang lisensya para sa maliliit na language at learning project. Bukas ito sa lahat — estudyante, guro, at kumpanya — kaya mas madaling makakuha ng contributor at makarating sa mga classroom. Kung kailangan ng mas maraming proteksyon (halimbawa, patent o trademark), ang Apache-2.0 ang karaniwang susunod na opsyon.</p>
   `;
 }
 
@@ -2216,7 +2134,7 @@ function renderAbout(){
       <tr><td><strong>Version</strong></td><td>3.1.0</td></tr>
       <tr><td><strong>Gamit</strong></td><td>Pag-aaral at practice</td></tr>
       <tr><td><strong>Tech</strong></td><td>HTML, CSS, JavaScript</td></tr>
-      <tr><td><strong>License</strong></td><td>No-Selling License — draft, kailangan ng legal review</td></tr>
+      <tr><td><strong>License</strong></td><td>MIT — gamitin, baguhin, at ibahagi nang libre; huwag lang alisin ang copyright notice</td></tr>
       <tr><td><strong>Status</strong></td><td>Learning prototype; subukan muna bago asahan</td></tr>
     </table>
     <p style="margin-top:22px;text-align:center;font-size:12px;color:var(--muted);line-height:1.7;">

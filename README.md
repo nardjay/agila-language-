@@ -129,6 +129,9 @@ console.
 
 ## License
 
-See [LICENSE.md](LICENSE.md). It is a **draft** "no-selling" license: free to use,
-copy, modify and share for learning, not for selling. It has not been reviewed by a
-lawyer, so treat it as provisional.
+[MIT](LICENSE.md) © 2026 nardjay.
+
+Do anything you like with AGILA — study it, teach with it, change it, ship it, even sell
+it — as long as the copyright notice and the permission notice stay with the copies you
+distribute. It comes with no warranty. The same text is inside the app under **License**,
+so learners see the terms without visiting the repo.

@@ -63,6 +63,23 @@ test('every documentation code block parses and runs', () => {
   assert.deepEqual(failures, []);
 });
 
+test('the licence is MIT everywhere it is shown', () => {
+  const root = path.join(__dirname, '..');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.license, 'MIT', 'package.json should declare MIT');
+
+  const licence = fs.readFileSync(path.join(root, 'LICENSE.md'), 'utf8');
+  assert.match(licence, /^MIT License/, 'LICENSE.md should start with the MIT title');
+  assert.match(licence, /Copyright \(c\) 2026 nardjay/, 'LICENSE.md should name the copyright holder');
+  assert.match(licence, /THE SOFTWARE IS PROVIDED "AS IS"/, 'LICENSE.md should keep the warranty disclaimer');
+
+  // The in-app panel and the About table must show the same licence, not the old draft.
+  const panel = APP_SOURCE.slice(APP_SOURCE.indexOf('function renderLicense'), APP_SOURCE.indexOf('/* ---- Docs ---- */'));
+  assert.match(panel, /MIT License/);
+  assert.match(panel, /Copyright \(c\) 2026 nardjay/);
+  assert.ok(!/NO-SELLING|DRAFT|no-sue/i.test(APP_SOURCE), 'no draft-licence wording should remain in the app');
+});
+
 test('challenge expectations are well formed', () => {
   for (const challenge of content.CHALLENGES){
     assert.equal(typeof challenge.expected, 'string', challenge.id);

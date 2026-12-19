@@ -3,6 +3,7 @@
   "version": "3.1.0",
   "private": true,
   "description": "AGILA — a Filipino programming language with a browser IDE (editor, interpreter, lessons, challenges).",
+  "license": "MIT",
   "type": "commonjs",
   "scripts": {
     "start": "node scripts/serve.js",
