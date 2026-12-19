@@ -953,7 +953,11 @@ function normalizeRunError(err){
 }
 
 async function runProgram(options = {}){
-  if (RUNNING) return null;
+  if (RUNNING){
+    // Saying so is better than appearing to do nothing (the click used to be swallowed).
+    if (!options.captureOutput) termWriteSys('Tumatakbo pa ang program — pindutin ang Tigil kung gusto mong ihinto ito.');
+    return null;
+  }
   const capture = options && options.captureOutput ? [] : null;
   const previousCapture = outputCapture;
   if (capture) outputCapture = capture;
@@ -1035,8 +1039,14 @@ async function runProgram(options = {}){
   }
 
   const dt = (performance.now() - t0).toFixed(1);
-  if (!elStatus.classList.contains('err')){ setStatus('Tapos', ''); setTermStatus('Tapos', ''); }
-  termWriteSys(`Natapos sa ${dt}ms`);
+  if (!runError){
+    setStatus('Tapos', ''); setTermStatus('Tapos', '');
+    termWriteSys(`Natapos sa ${dt}ms`);
+  } else if (!capture){
+    // The run did not finish: the error (or "Pinigil ang program.") is already shown,
+    // so do not claim it completed after 957ms — just say how long it lasted.
+    termWriteSys(`Huminto pagkatapos ng ${dt}ms.`);
+  }
   return { output: capture ? capture.join('') : null, error: runError };
 }
 
@@ -1090,6 +1100,8 @@ document.getElementById('drawerClose').addEventListener('click', closeView);
 elDrawerBody.addEventListener('click', async (e) => {
   const lessonButton = e.target.closest('[data-lesson-open]');
   if (lessonButton){ loadLesson(lessonButton.dataset.lessonOpen); return; }
+  const lessonDone = e.target.closest('[data-lesson-done]');
+  if (lessonDone){ toggleLessonDone(lessonDone.dataset.lessonDone); renderLessons(); return; }
   const challengeLoad = e.target.closest('[data-challenge-load]');
   if (challengeLoad){
     const challenge = CHALLENGES.find(item => item.id === challengeLoad.dataset.challengeLoad);
@@ -1474,6 +1486,7 @@ sabihin("Doblihin: " + (paboritongBilang * 2))</div>
 
 <h3>Variables</h3>
 <p>Ang variable ay pangalan na nagtatabi ng value para magamit mo ulit. Gamitin ang <code>bilang</code> o ang mas madaling alias nitong <code>lagay</code>. Puwedeng palitan ang value sa susunod na linya. Gumamit ng pangalan na madaling maintindihan; walang space sa pangalan.</p>
+<p><strong>Tandaan:</strong> kahit <em>bilang</em> ang salita, hindi ito para sa numero lang. Puwede nitong itabi ang text (<code>bilang pangalan = "Mia"</code>), listahan, object, o kahit anong value.</p>
 <div class="doc-code" data-code='bilang pangalan = "Juan"
 bilang edad = 25
 bilang buhay = totoo
@@ -1882,15 +1895,43 @@ function loadLesson(id){
   termClear(); termWriteOk('Na-load ang lesson: ' + lesson.title);
   termWriteSys('Basahin ang goal, baguhin ang code, at pindutin ang Takbo.');
 }
+const LESSON_KEY = 'agila-lesson-progress-v1';
+/* Hints stay open while the drawer is re-rendered in this session. */
+const openLessonHints = new Set();
+function getCompletedLessons(){
+  try {
+    const value = JSON.parse(safeGetItem(LESSON_KEY) || '[]');
+    return Array.isArray(value) ? value.filter(id => LESSONS.some(lesson => lesson.id === id)) : [];
+  } catch { return []; }
+}
+function toggleLessonDone(id){
+  const completed = new Set(getCompletedLessons());
+  if (completed.has(id)) completed.delete(id); else completed.add(id);
+  if (!safeSetItem(LESSON_KEY, JSON.stringify([...completed]))){
+    termWriteErr('Hindi ma-save ang progress ng lessons — puno o naka-disable ang storage.');
+  }
+  return completed;
+}
 function renderLessons(){
-  elDrawerBody.innerHTML = `<p>Mga maikling lesson na puwede mong buksan at baguhin sa editor.</p>
-    ${LESSONS.map(lesson => `<article class="learning-card">
+  const completed = new Set(getCompletedLessons());
+  elDrawerBody.innerHTML = `<p>Mga maikling lesson na puwede mong buksan at baguhin sa editor. Kapag nasubukan mo na ang isang lesson, markahan itong tapos para maalala ng app ang progress mo.</p>
+    <div class="goal-box">Natapos: <strong>${completed.size} / ${LESSONS.length}</strong>. Ang code ng bawat lesson ay may <code>// Ipakita ang:</code> na linyang nagsasabi kung ano ang inaasahang output.</div>
+    ${LESSONS.map(lesson => `<article class="learning-card" data-lesson-card="${lesson.id}">
       <span class="diff-badge diff-${lesson.level==='Beginner'?'easy':'mid'}">${lesson.level}</span>
-      <h4>${esc(lesson.title)}</h4>
+      <h4>${esc(lesson.title)} ${completed.has(lesson.id) ? '<span class="ir-type">Tapos na</span>' : ''}</h4>
       <p>${esc(lesson.goal)}</p>
-      <details><summary class="lesson-hint">Hint</summary><p>${esc(lesson.hint)}</p></details>
-      <div class="learning-actions"><button class="btn lesson-open" data-lesson-open="${lesson.id}">Buksan sa editor</button></div>
+      <details data-lesson-hint="${lesson.id}"${openLessonHints.has(lesson.id) ? ' open' : ''}><summary class="lesson-hint">Hint</summary><p>${esc(lesson.hint)}</p></details>
+      <div class="learning-actions">
+        <button class="btn lesson-open" data-lesson-open="${lesson.id}">Buksan sa editor</button>
+        <button class="btn lesson-done" data-lesson-done="${lesson.id}">${completed.has(lesson.id) ? 'Alisin ang marka' : 'Markahan na tapos'}</button>
+      </div>
     </article>`).join('')}`;
+  elDrawerBody.querySelectorAll('details[data-lesson-hint]').forEach(details => {
+    details.addEventListener('toggle', () => {
+      const id = details.dataset.lessonHint;
+      if (details.open) openLessonHints.add(id); else openLessonHints.delete(id);
+    });
+  });
 }
 
 /* ---- Challenges ---- */
@@ -2091,7 +2132,7 @@ function renderSettings(){
   });
   document.getElementById('setResetAll').addEventListener('click', () => {
     if (confirm('I-reset lahat?')){
-      for (const key of [STORAGE_KEY, VFS_KEY, SLOTS_KEY, CHALLENGE_KEY, VFS_BACKUP_KEY]) safeRemoveItem(key);
+      for (const key of [STORAGE_KEY, VFS_KEY, SLOTS_KEY, CHALLENGE_KEY, LESSON_KEY, VFS_BACKUP_KEY]) safeRemoveItem(key);
       location.reload();
     }
   });

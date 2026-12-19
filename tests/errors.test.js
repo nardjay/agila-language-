@@ -28,6 +28,31 @@ test('deeply nested expressions fail with a language error and a position', () =
   assert.equal(error.line, 1);
 });
 
+test('runtime errors always carry a line and column, even from coercion helpers', () => {
+  // num()/addVals() have no AST node of their own; without position forwarding these
+  // surfaced as "Error sa linya 0" with no snippet and no caret.
+  const cases = [
+    ['sabihin([1] + 2)', 1],
+    ['bilang a = 1\nsabihin([1] + 2)', 2],
+    ['sabihin(wala + 1)', 1],
+    ['sabihin("a" - 1)', 1],
+    ['sabihin(-[1])', 1],
+    ['sabihin(numero("abc"))', 1],
+    ['sabihin(letra("abc", []))', 1],
+    ['sabihin(1 / 0)', 1],
+    ['sabihin(5 % 0)', 1],
+    ['bilang l = [1]\nsabihin(l[[]])', 2],
+    ['bilang t = {a: 1}\nsabihin(t.a + [])', 2],
+  ];
+  for (const [source, line] of cases){
+    const error = runErr(source);
+    assert.ok(error instanceof interp.SulatError, source + ' should raise SulatError');
+    assert.ok(error.line > 0, source + ' reported line 0: ' + error.message);
+    assert.equal(error.line, line, source + ' reported the wrong line');
+    assert.ok(error.col > 0, source + ' reported column 0');
+  }
+});
+
 test('errors inside f-strings point at the real line', () => {
   const error = runErr('bilang x = 1\nbilang y = 2\n\nsabihin(f"{x + zzz}")');
   assert.equal(error.line, 4);
