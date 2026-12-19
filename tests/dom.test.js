@@ -296,6 +296,49 @@ test('terminal commands cover the project: help, pwd, ls, cat and backup', { ski
   assert.equal(doc.querySelectorAll('a[download]').length, 0, 'the temporary link should be removed');
 });
 
+test('passing a challenge updates the progress box, not the tip box', { skip }, async () => {
+  const { doc } = boot();
+  doc.querySelector('[data-view="challenges"]').click();
+  const tip = () => doc.querySelectorAll('#drawerBody .goal-box')[0];
+  const progress = () => doc.getElementById('challengeProgress');
+
+  assert.match(progress().textContent, /Natapos:\s*0 \/ \d+/);
+  const tipBefore = tip().textContent;
+
+  doc.getElementById('code').value = 'sabihin("Hello, AGILA!")';
+  doc.querySelector('[data-challenge-check="challenge-hello"]').click();
+  assert.ok(await waitFor(() => /Tama/.test(doc.getElementById('feedback-challenge-hello').textContent), 4000));
+
+  assert.equal(tip().textContent, tipBefore, 'the sabihin("Hi!") tip box must not be overwritten');
+  assert.match(progress().textContent, /Natapos:\s*1 \/ \d+/, 'the progress box should show the new count');
+  assert.match(doc.querySelector('[data-challenge-card="challenge-hello"]').textContent, /Done/);
+});
+
+test('Start / Load starter keeps the drawer open so Check code is one click away', { skip }, () => {
+  const { doc } = boot();
+  doc.querySelector('[data-view="challenges"]').click();
+  assert.equal(doc.getElementById('drawer').classList.contains('open'), true);
+  doc.querySelector('[data-challenge-load="challenge-sum"]').click();
+  assert.equal(doc.getElementById('drawer').classList.contains('open'), true, 'drawer should stay open');
+  assert.match(doc.getElementById('code').value, /bilang una = 7/);
+  assert.match(doc.getElementById('feedback-challenge-sum').textContent, /Starter code loaded/);
+});
+
+test('challenge progress can be reset without clearing the project files', { skip }, async () => {
+  const { doc, window } = boot();
+  window.confirm = () => true;
+  doc.querySelector('[data-view="challenges"]').click();
+  doc.getElementById('code').value = 'sabihin("Hello, AGILA!")';
+  doc.querySelector('[data-challenge-check="challenge-hello"]').click();
+  assert.ok(await waitFor(() => /Natapos:\s*1/.test(doc.getElementById('challengeProgress').textContent), 4000));
+
+  doc.querySelector('[data-challenge-reset]').click();
+  assert.match(doc.getElementById('challengeProgress').textContent, /Natapos:\s*0 \/ \d+/);
+  assert.doesNotMatch(doc.querySelector('[data-challenge-card="challenge-hello"]').textContent, /Done/);
+  // The project itself is untouched.
+  assert.match(doc.getElementById('code').value, /sabihin/);
+});
+
 test('challenge feedback shows the first differing line', { skip }, async () => {
   const { doc } = boot();
   doc.querySelector('[data-view="challenges"]').click();

@@ -1118,6 +1118,15 @@ elDrawerBody.addEventListener('click', async (e) => {
   }
   const challengeCheck = e.target.closest('[data-challenge-check]');
   if (challengeCheck){ await checkChallenge(challengeCheck.dataset.challengeCheck); return; }
+  const challengeReset = e.target.closest('[data-challenge-reset]');
+  if (challengeReset){
+    if (confirm('I-reset ang progress ng lahat ng challenges?')){
+      safeRemoveItem(CHALLENGE_KEY);
+      renderChallenges();
+      termWriteOk('Na-reset ang progress ng challenges.');
+    }
+    return;
+  }
   const codeBlock = e.target.closest('.doc-code');
   if (codeBlock){
     const text = codeBlock.dataset.code || codeBlock.textContent;
@@ -1154,7 +1163,8 @@ elDrawerBody.addEventListener('keydown', (e) => {
 });
 elDrawerBody.addEventListener('click', (e) => {
   if (!state.autoCloseSidebar || !elDrawer.classList.contains('open')) return;
-  if (e.target.closest('[data-challenge-check]') || e.target.closest('.file-node.folder')) return;
+  if (e.target.closest('[data-challenge-check]') || e.target.closest('[data-challenge-load]') ||
+      e.target.closest('[data-challenge-reset]') || e.target.closest('.file-node.folder')) return;
   if (e.target.closest('button,[role="button"],.switch,.doc-code')) maybeAutoCloseSidebar();
 });
 elDrawerBody.addEventListener('change', (e) => {
@@ -1951,7 +1961,8 @@ function saveCompletedChallenge(id){
 function renderChallenges(){
   const completed = new Set(getCompletedChallenges());
   elDrawerBody.innerHTML = `<p><strong>Paano gamitin:</strong> Pindutin ang Start para ilagay ang starter code sa editor. Ayusin o dagdagan ang code, saka pindutin ang Takbo para makita ang sagot sa terminal sa ibaba. Kapag handa na, pindutin ang Check code.</p><div class="goal-box"><code>sabihin("Hi!")</code> ang paraan ng AGILA para magpakita ng text o sagot sa terminal. Ang terminal ay ang output panel sa ibaba ng editor.</div>
-    <div class="goal-box">Natapos: <strong>${completed.size} / ${CHALLENGES.length}</strong>. Walang input na kailangan sa mga challenge na ito.</div>
+    <div class="goal-box" id="challengeProgress">Natapos: <strong>${completed.size} / ${CHALLENGES.length}</strong>. Walang input na kailangan sa mga challenge na ito.</div>
+    <button class="btn" data-challenge-reset style="width:100%;margin-bottom:12px;">I-reset ang progress ng challenges</button>
     ${CHALLENGES.map(challenge => `<article class="challenge-card" data-challenge-card="${challenge.id}">
       <span class="diff-badge diff-${challenge.level==='Beginner'?'easy':challenge.level==='Intermediate'?'mid':'hard'}">${challenge.level}</span>
       <h4>${esc(challenge.title)} ${completed.has(challenge.id)?'<span class="ir-type">Done</span>':''}</h4>
@@ -1980,7 +1991,8 @@ async function checkChallenge(id){
     feedback.className = 'challenge-feedback pass';
     feedback.textContent = 'Tama! Sakto ang output. Nice work!';
     const total = getCompletedChallenges().length;
-    const summary = elDrawerBody.querySelector('.goal-box');
+    // Target the progress box by id: the first .goal-box is the sabihin("Hi!") tip.
+    const summary = document.getElementById('challengeProgress');
     if (summary) summary.innerHTML = `Natapos: <strong>${total} / ${CHALLENGES.length}</strong>. Good job!`;
     const title = feedback.closest('.challenge-card')?.querySelector('h4');
     if (title && !title.querySelector('.ir-type')){
