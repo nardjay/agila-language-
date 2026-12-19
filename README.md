@@ -29,8 +29,14 @@ plain HTML/CSS/JS with classic `<script>` tags, so it works straight from `file:
 **Option 2 — local server**
 
 ```bash
-npm start          # http://localhost:8080
+npm start                       # http://127.0.0.1:8080 (loopback only)
+PORT=3000 npm start             # different port
+HOST=0.0.0.0 npm start          # containers, dev boxes and preview environments
 ```
+
+The server only serves the runtime assets (`index.html`, `styles.css`, `src/`, `docs/`):
+dotfiles, `package.json`, `tests/` and the rest of the checkout return 404, traversal
+attempts are rejected, and only `GET`/`HEAD` are answered.
 
 ## Using the IDE
 

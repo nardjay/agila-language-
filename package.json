@@ -6,9 +6,9 @@
   "type": "commonjs",
   "scripts": {
     "start": "node scripts/serve.js",
-    "test": "node --test tests/*.test.js",
-    "test:unit": "node --test tests/language.test.js tests/modules.test.js tests/errors.test.js tests/content.test.js tests/vfs.test.js",
-    "test:dom": "node --test tests/dom.test.js"
+    "test": "node --test --test-timeout=30000 tests/*.test.js",
+    "test:unit": "node --test --test-timeout=30000 tests/language.test.js tests/modules.test.js tests/errors.test.js tests/content.test.js tests/vfs.test.js tests/security.test.js tests/server.test.js",
+    "test:dom": "node --test --test-timeout=30000 tests/dom.test.js"
   },
   "devDependencies": {
     "jsdom": "^31.3.0"

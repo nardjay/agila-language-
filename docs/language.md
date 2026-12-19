@@ -98,6 +98,7 @@ sabihin("Kumusta, " + pangalan)
 sabihin("Kumusta, {}!", pangalan)        # sabihin() fills {} and {0}, {1}, ...
 sabihin(f"Kumusta, {pangalan}!")         # f-string: any expression inside { }
 sabihin(f"{{literal braces}}")           # {{ and }} escape braces
+sabihin(f"{ '}' + '{' }")                # braces inside quotes belong to the expression
 ```
 
 Escapes inside text: `\n`, `\t`, `\r`, `\\`, and `\"` / `\'`. A string may span lines.

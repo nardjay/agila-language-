@@ -742,6 +742,7 @@ const state = {
 
 function safeGetItem(key){ try { return localStorage.getItem(key); } catch { return null; } }
 function safeSetItem(key, value){ try { localStorage.setItem(key, value); return true; } catch { return false; } }
+function safeRemoveItem(key){ try { localStorage.removeItem(key); return true; } catch { return false; } }
 
 function loadState(){
   let rawState = null, rawVfs = null, migratedFrom = null;
@@ -898,11 +899,15 @@ function openFile(path){
 
 function getSlots(){
   try {
-    const value = JSON.parse(localStorage.getItem(SLOTS_KEY) || '{}');
+    const value = JSON.parse(safeGetItem(SLOTS_KEY) || '{}');
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch { return {}; }
 }
-function setSlots(s){ try { localStorage.setItem(SLOTS_KEY, JSON.stringify(s)); } catch { termWriteErr('Hindi ma-save ang slots — puno o naka-disable ang storage.'); } }
+function setSlots(s){
+  if (!safeSetItem(SLOTS_KEY, JSON.stringify(s))){
+    termWriteErr('Hindi ma-save ang slots — puno o naka-disable ang storage.');
+  }
+}
 
 /* ============================================================================
    PAUSE / STEP / BREAKPOINTS
@@ -1928,8 +1933,8 @@ function renderExamples(){
     <div id="exampleSections">${EXAMPLE_LEVELS.map(level => {
       const examples = EXAMPLES.filter(ex => ex.level === level.id);
       return `<section class="example-level" data-level="${level.id}">
-        <h3>${level.title} <span class="ir-type example-count">${examples.length} shown</span></h3>
-        <p>${level.desc}</p>
+        <h3>${esc(level.title)} <span class="ir-type example-count">${examples.length} shown</span></h3>
+        <p>${esc(level.desc)}</p>
         <div class="example-level-list">${examples.map(ex => {
           const dl = { easy:'Easy', mid:'Mid', hard:'Hard' }[ex.diff];
           return `<div class="ex-card" data-id="${ex.id}" data-level="${ex.level}" role="button" tabindex="0">
@@ -1973,13 +1978,15 @@ function renderLessons(){
 const CHALLENGE_KEY = 'agila-challenge-progress-v1';
 let activeChallengeId = null;
 function getCompletedChallenges(){
-  try { const value = JSON.parse(localStorage.getItem(CHALLENGE_KEY) || '[]'); return Array.isArray(value) ? value.filter(id => CHALLENGES.some(c => c.id === id)) : []; }
+  try { const value = JSON.parse(safeGetItem(CHALLENGE_KEY) || '[]'); return Array.isArray(value) ? value.filter(id => CHALLENGES.some(c => c.id === id)) : []; }
   catch { return []; }
 }
 function saveCompletedChallenge(id){
   const completed = new Set(getCompletedChallenges());
   completed.add(id);
-  try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify([...completed])); } catch {}
+  if (!safeSetItem(CHALLENGE_KEY, JSON.stringify([...completed]))){
+    termWriteErr('Hindi ma-save ang progress ng challenges — puno o naka-disable ang storage.');
+  }
 }
 function renderChallenges(){
   const completed = new Set(getCompletedChallenges());
@@ -2016,7 +2023,12 @@ async function checkChallenge(id){
     const summary = elDrawerBody.querySelector('.goal-box');
     if (summary) summary.innerHTML = `Natapos: <strong>${total} / ${CHALLENGES.length}</strong>. Good job!`;
     const title = feedback.closest('.challenge-card')?.querySelector('h4');
-    if (title && !title.querySelector('.ir-type')) title.insertAdjacentHTML('beforeend', ' <span class="ir-type">Done</span>');
+    if (title && !title.querySelector('.ir-type')){
+      const done = document.createElement('span');
+      done.className = 'ir-type';
+      done.textContent = 'Done';
+      title.append(' ', done);
+    }
   } else {
     feedback.className = 'challenge-feedback fail';
     feedback.textContent = 'Hindi pa tugma.';
@@ -2160,9 +2172,7 @@ function renderSettings(){
   });
   document.getElementById('setResetAll').addEventListener('click', () => {
     if (confirm('I-reset lahat?')){
-      for (const key of [STORAGE_KEY, VFS_KEY, SLOTS_KEY, CHALLENGE_KEY, VFS_BACKUP_KEY]) {
-        try { localStorage.removeItem(key); } catch {}
-      }
+      for (const key of [STORAGE_KEY, VFS_KEY, SLOTS_KEY, CHALLENGE_KEY, VFS_BACKUP_KEY]) safeRemoveItem(key);
       location.reload();
     }
   });

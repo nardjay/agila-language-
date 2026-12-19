@@ -5,9 +5,19 @@ on:
     branches: [main]
   pull_request:
 
+# The workflow only reads the repository, so the default write-capable token is unnecessary.
+permissions:
+  contents: read
+
+# A new push to the same branch makes the previous run irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
