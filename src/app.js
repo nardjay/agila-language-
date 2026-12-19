@@ -10,6 +10,10 @@ const elTermPrompt = document.getElementById('termPrompt');
 let currentLine = null, pendingInput = null;
 const inputHistory = [], commandHistory = []; let histIdx = -1;
 let outputCapture = null;
+/* Touch devices get different welcome copy: Ctrl+Enter and right-click mean nothing there. */
+const COARSE_POINTER = typeof window.matchMedia === 'function'
+  && !!window.matchMedia('(pointer: coarse)').matches;
+
 /* The interpreter owns CTX; the terminal plugs its writer in here. */
 CTX.onWrite = text => { if (outputCapture) outputCapture.push(text); termWrite(text); };
 
@@ -1220,7 +1224,7 @@ elDrawerBody.addEventListener('click', async (e) => {
       saveState();
       maybeAutoCloseSidebar();
       termClear(); termWriteOk('Na-load ang halimbawa: ' + ex.title);
-      termWriteSys('I-click ang Takbo o Ctrl+Enter para patakbuhin.');
+      termWriteSys(COARSE_POINTER ? 'I-tap ang Takbo para patakbuhin.' : 'I-click ang Takbo o Ctrl+Enter para patakbuhin.');
     }
   }
 });
@@ -1855,7 +1859,7 @@ sabihin(Guro("Maria", "Math").pangalan)</div>
 <li>Sa listahan, nagsisimula sa <code>0</code> ang unang puwesto.</li>
 <li>Basahin ang mensahe sa terminal; madalas nitong sinasabi kung anong linya o value ang may problema.</li>
 </ul>
-<p>Hindi kailangang kabisaduhin lahat. Magsimula sa <strong>sabihin → variable → kung → loop → function</strong>. Kapag may gustong subukan, buksan ang <strong>Mga Keyword</strong>, <strong>Mga Halimbawa</strong>, <strong>Lessons</strong>, o <strong>Challenges</strong> sa sidebar.</p>
+<p>Hindi kailangang kabisaduhin lahat. Magsimula sa <strong>sabihin → variable → kung → loop → function</strong>. Kapag may gustong subukan, buksan ang <strong>Mga Keyword</strong>, <strong>Mga Halimbawa</strong>, <strong>Lessons</strong>, o <strong>Challenges</strong> sa menu.</p>
 
 <p style="margin-top:20px;text-align:center;color:var(--muted);font-size:11.5px;">
 <strong>AGILA</strong> — Programming sa Filipino<br><i>I-click ang code block para kopyahin.</i>
@@ -2535,14 +2539,38 @@ function loadDeviceFile(){
   input.click();
 }
 elTermOut.addEventListener('click', () => { if (!pendingInput) elTermInput.focus(); });
-document.getElementById('btnTermToggle').addEventListener('click', () => {
-  const collapsed = elTermPane.classList.toggle('collapsed');
+function setTerminalCollapsed(collapsed){
+  elTermPane.classList.toggle('collapsed', collapsed);
   const btn = document.getElementById('btnTermToggle');
+  if (!btn) return;
   btn.textContent = collapsed ? '▸' : '▾';
   btn.title = collapsed ? 'Ipakita ang terminal' : 'Itago ang terminal';
   btn.setAttribute('aria-label', btn.title);
   btn.setAttribute('aria-expanded', String(!collapsed));
+}
+document.getElementById('btnTermToggle').addEventListener('click', () => {
+  setTerminalCollapsed(!elTermPane.classList.contains('collapsed'));
+  // An explicit click decides for the rest of the session, until the viewport flips again.
+  terminalChoiceMade = true;
 });
+
+/* On a landscape phone the header plus an expanded terminal leaves the editor a few
+   pixels tall, so fold the terminal away as soon as the window gets that short. */
+const SHORT_VIEWPORT_PX = 520;
+let terminalChoiceMade = false, autoCollapsedTerminal = false, viewportWasShort = false;
+function syncTerminalToViewport(){
+  const short = window.innerHeight > 0 && window.innerHeight <= SHORT_VIEWPORT_PX;
+  if (short === viewportWasShort) return;
+  viewportWasShort = short;
+  if (short){
+    terminalChoiceMade = false;
+    if (!elTermPane.classList.contains('collapsed')){ setTerminalCollapsed(true); autoCollapsedTerminal = true; }
+  } else if (autoCollapsedTerminal && !terminalChoiceMade){
+    setTerminalCollapsed(false);
+    autoCollapsedTerminal = false;
+  }
+}
+window.addEventListener('resize', syncTerminalToViewport);
 
 let autoRunTimer = null;
 function scheduleAutoRun(){
@@ -2561,12 +2589,19 @@ function init(){
   renderFileTabs();
   applySettings();
   updateDebugButtons();
+  syncTerminalToViewport();
   termClear();
   termWriteSys('AGILA v3.1.0 — Programming sa Filipino');
-  termWriteSys('I-click ang Takbo (o Ctrl+Enter) para patakbuhin.');
-  termWriteSys('Right-click para sa custom menu (native menu sa labas ng editor).');
+  if (COARSE_POINTER){
+    // Keyboard shortcuts and right-click mean nothing on a phone, so say what a finger does.
+    termWriteSys('I-tap ang Takbo sa itaas para patakbuhin ang code.');
+    termWriteSys('I-tap ang mga icon sa menu para sa Explorer, Docs, at iba pa.');
+  } else {
+    termWriteSys('I-click ang Takbo (o Ctrl+Enter) para patakbuhin.');
+    termWriteSys('Right-click para sa custom menu (native menu sa labas ng editor).');
+  }
   termWriteSys('I-type ang help dito para makita ang terminal commands.');
-  termWriteSys('Buksan ang Explorer, Docs, at iba pa sa left panel.');
+  if (!COARSE_POINTER) termWriteSys('Buksan ang Explorer, Docs, at iba pa sa left panel.');
   if (loaded.warning) termWriteErr(loaded.warning);
   const warningBar = document.getElementById('storageWarning');
   if (warningBar){
