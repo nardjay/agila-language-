@@ -1215,16 +1215,9 @@ function* evalExpr(node, env){
         if (content[i] === '{' && content[i+1] === '{'){ parts.push('{'); i += 2; continue; }
         if (content[i] === '}' && content[i+1] === '}'){ parts.push('}'); i += 2; continue; }
         if (content[i] === '{'){
-          let depth = 1, j = i + 1;
-          while (j < content.length && depth > 0){
-            if (content[j] === '{') depth++;
-            else if (content[j] === '}') depth--;
-            j++;
-          }
-          const exprSrc = content.slice(i + 1, j - 1);
-          if (j > content.length || content[j - 1] !== '}') {
-            throw new SulatError('Hindi naisara ang expression sa f-string.', node.line, node.col);
-          }
+          const end = findInterpolationEnd(content, i + 1);
+          if (end < 0) throw new SulatError('Hindi naisara ang expression sa f-string.', node.line, node.col);
+          const exprSrc = content.slice(i + 1, end - 1);
           const parser = new Parser(tokenize(exprSrc));
           let ast;
           try { ast = parser.parseExpression(); }
@@ -1235,7 +1228,7 @@ function* evalExpr(node, env){
           try { val = yield* evalExpr(ast, env); }
           catch (e){ throw offsetFStringError(e, node); }
           parts.push(fmt(val));
-          i = j;
+          i = end;
         } else { parts.push(content[i]); i++; }
       }
       return parts.join('');
@@ -1359,6 +1352,33 @@ function applyCompound(op, cur, val){
   }
   return val;
 }
+/* Return the index just past the `}` that closes an f-string interpolation.
+   Braces inside quoted text belong to the expression, not to the interpolation, so
+   they must not change the depth: f"{ '}' }" holds a single expression. */
+function findInterpolationEnd(content, start){
+  let depth = 0;
+  for (let j = start; j < content.length; j++){
+    const c = content[j];
+    if (c === '"' || c === "'"){
+      // Skip the quoted run so braces inside it are not counted as braces.
+      let close = j + 1;
+      while (close < content.length && content[close] !== c){
+        if (content[close] === '\\') close++;   // skip the escaped character
+        close++;
+      }
+      // An unmatched quote (for example an escaped quote that the lexer already
+      // decoded) is left to the inner parser, which reports it precisely.
+      if (close < content.length){ j = close; continue; }
+    }
+    if (c === '{') depth++;
+    else if (c === '}'){
+      if (depth === 0) return j + 1;
+      depth--;
+    }
+  }
+  return -1;
+}
+
 /* Ang expression sa loob ng f-string ay hiwalay na tini-tokenize, kaya nagsisimula
    muli sa 1 ang line number nito. Ibalik ito sa totoong linya ng f-string. */
 function offsetFStringError(err, node){

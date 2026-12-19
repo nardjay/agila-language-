@@ -14,6 +14,23 @@ test('f-strings evaluate expressions', () => {
   assert.equal(runOk('bilang x = 10\nsabihin(f"x={x}, doble={x * 2}")'), 'x=10, doble=20\n');
 });
 
+test('f-strings keep braces that live inside quoted text', () => {
+  // A brace in a string literal is part of the expression, not the interpolation.
+  assert.equal(runOk("sabihin(f\"{ '}' }\")"), '}\n');
+  assert.equal(runOk("sabihin(f\"{ '{' }\")"), '{\n');
+  assert.equal(runOk("sabihin(f\"{ 'a' + '}' }\")"), 'a}\n');
+  assert.equal(runOk("sabihin(f\"{ '}' + '{' } ok { 1 + 1 }\")"), '}{ ok 2\n');
+  // Braces of nested literals still balance, and {{ }} still escape.
+  assert.equal(runOk('sabihin(f"{ {a: 1}.a }")'), '1\n');
+  assert.equal(runOk('sabihin(f"{{{1 + 1}}}")'), '{2}\n');
+  assert.equal(runOk('sabihin("literal { } stays")'), 'literal { } stays\n');
+});
+
+test('an interpolation that never closes is a clear error', () => {
+  assert.match(runErr("sabihin(f\"{ 'x' \")").message, /Hindi naisara ang expression sa f-string/);
+  assert.match(runErr('sabihin(f"{ 1 + }")').message, /./);
+});
+
 test('string concatenation stays a string', () => {
   assert.equal(runOk('sabihin("a" + 1)'), 'a1\n');
   assert.equal(runOk('sabihin(1 + "a")'), '1a\n');
