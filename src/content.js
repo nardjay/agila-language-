@@ -291,22 +291,27 @@ const EXAMPLE_LEVELS = [
 const LESSONS = [
   { id:'lesson-output', level:'Beginner', title:'1. Ipakita ang unang text', goal:'Gamitin ang sabihin() para magpakita ng mensahe sa terminal.', hint:'Ilagay ang text sa loob ng panipi at tawagin ito gamit ang sabihin().', code:`// Ipakita ang: Kumusta, AGILA!
 sabihin("Kumusta, AGILA!")` },
-  { id:'lesson-variables', level:'Beginner', title:'2. Gumamit ng variables', goal:'Mag-save ng pangalan at gumawa ng greeting.', hint:'Gumawa ng variable gamit ang bilang, pagkatapos gamitin ito sa sabihin().', code:`bilang pangalan = "Mia"
+  { id:'lesson-variables', level:'Beginner', title:'2. Gumamit ng variables', goal:'Mag-save ng pangalan at gumawa ng greeting.', hint:'Gumawa ng variable gamit ang bilang, pagkatapos gamitin ito sa sabihin(). Tandaan: kahit "bilang" ang pangalan, puwede itong magtabi ng text, numero, o listahan — hindi lang numero.', code:`// Ipakita ang: Kumusta, Mia!
+bilang pangalan = "Mia"
 sabihin("Kumusta, " + pangalan + "!")` },
-  { id:'lesson-decisions', level:'Beginner', title:'3. Gumawa ng desisyon', goal:'Ipakita ang tamang mensahe depende sa puntos.', hint:'Gamitin ang kung at kundi.', code:`bilang puntos = 82
+  { id:'lesson-decisions', level:'Beginner', title:'3. Gumawa ng desisyon', goal:'Ipakita ang tamang mensahe depende sa puntos.', hint:'Gamitin ang kung at kundi.', code:`// Ipakita ang: Pasado
+bilang puntos = 82
 kung (puntos >= 75) {
   sabihin("Pasado")
 } kundi {
   sabihin("Subukan ulit")
 }` },
-  { id:'lesson-loops', level:'Beginner', title:'4. Mag-ulit gamit ang loop', goal:'Ipakita ang mga numero mula 1 hanggang 5.', hint:'Gamitin ang bawat kasama ng saklaw(1, 5).', code:`bawat (bilang i sa saklaw(1, 5)) {
+  { id:'lesson-loops', level:'Beginner', title:'4. Mag-ulit gamit ang loop', goal:'Ipakita ang mga numero mula 1 hanggang 5.', hint:'Gamitin ang bawat kasama ng saklaw(1, 5).', code:`// Ipakita ang: 1 hanggang 5, tig-isa bawat linya
+bawat (bilang i sa saklaw(1, 5)) {
   sabihin(i)
 }` },
-  { id:'lesson-functions', level:'Intermediate', title:'5. Gumawa ng function', goal:'Gumawa ng gawain na nagdodoble ng numero.', hint:'Ibalik ang n * 2, saka tawagin ang function.', code:`gawin doble(n) {
+  { id:'lesson-functions', level:'Intermediate', title:'5. Gumawa ng function', goal:'Gumawa ng gawain na nagdodoble ng numero.', hint:'Ibalik ang n * 2, saka tawagin ang function.', code:`// Ipakita ang: 12
+gawin doble(n) {
   ibalik n * 2
 }
 sabihin(doble(6))` },
-  { id:'lesson-lists', level:'Intermediate', title:'6. Iproseso ang listahan', goal:'Kunin ang kabuuan ng scores.', hint:'Subukan ang kabuuan(scores) o bawat loop.', code:`bilang scores = [10, 20, 30]
+  { id:'lesson-lists', level:'Intermediate', title:'6. Iproseso ang listahan', goal:'Kunin ang kabuuan ng scores.', hint:'Subukan ang kabuuan(scores) o bawat loop.', code:`// Ipakita ang: Kabuuan: 60
+bilang scores = [10, 20, 30]
 sabihin("Kabuuan: " + kabuuan(scores))` },
 ];
 

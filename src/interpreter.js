@@ -183,6 +183,16 @@ class SulatError extends Error {
     super(message); this.name='SulatError'; this.line=line||0; this.col=col||0;
   }
 }
+/* Coercion helpers (num, addVals, applyCompound) do not know where they were called
+   from. When their error reaches an expression, copy the node's position onto it so the
+   terminal can show the line and caret instead of "linya 0". */
+function withPosition(err, node){
+  if (err instanceof SulatError && !err.line && node && node.line){
+    err.line = node.line;
+    err.col = node.col || 0;
+  }
+  return err;
+}
 const KEYWORD_ALIASES = {
   lagay:'bilang', gawain:'gawin', balik:'ibalik', hinto:'tigil', tuloy:'ituloy',
   oo:'totoo', ulit:'paulit', pumili:'pili', kapag:'kaso',
@@ -1238,7 +1248,9 @@ function* evalExpr(node, env){
     case 'Unary': {
       const v = yield* evalExpr(node.arg, env);
       if (node.op === '!') return !truthy(v);
-      if (node.op === '-') return -num(v);
+      try {
+        if (node.op === '-') return -num(v);
+      } catch (e){ throw withPosition(e, node); }
       throw new SulatError('Hindi kilalang unary operator: ' + node.op, node.line, node.col);
     }
     case 'Logical': {
@@ -1249,6 +1261,7 @@ function* evalExpr(node, env){
     case 'Binary': {
       const l = yield* evalExpr(node.left, env);
       const r = yield* evalExpr(node.right, env);
+      try {
       switch (node.op){
         case '+': return addVals(l, r);
         case '-': return num(l) - num(r);
@@ -1263,6 +1276,7 @@ function* evalExpr(node, env){
         case '<=': return l <= r;
         case '>=': return l >= r;
       }
+      } catch (e){ throw withPosition(e, node); }
       throw new SulatError('Hindi kilalang operator: ' + node.op, node.line, node.col);
     }
     case 'Assign': {
@@ -1291,7 +1305,9 @@ function* evalExpr(node, env){
         store = value => { obj[t.prop] = value; };
       } else throw new SulatError('Hindi mabago ang target ng assignment.', node.line, node.col);
       const val = yield* evalExpr(node.value, env);
-      const nv = applyCompound(node.op, current, val);
+      let nv;
+      try { nv = applyCompound(node.op, current, val); }
+      catch (e){ throw withPosition(e, node); }
       store(nv);
       return nv;
     }
@@ -1306,6 +1322,7 @@ function* evalExpr(node, env){
       }
       RUNCTX.depth++;
       try { return yield* callee.call(args, node); }
+      catch (e){ throw withPosition(e, node); }
       finally { RUNCTX.depth--; }
     }
     case 'Index': {
@@ -1313,7 +1330,9 @@ function* evalExpr(node, env){
       const idx = yield* evalExpr(node.index, env);
       if (obj === null || obj === undefined) throw new SulatError('Hindi makuha ang index ng "wala".', node.line, node.col);
       if (Array.isArray(obj) || typeof obj === 'string'){
-        let i = num(idx);
+        let i;
+        try { i = num(idx); }
+        catch (e){ throw withPosition(e, node); }
         if (!Number.isInteger(i)) throw new SulatError('Ang index ay dapat buong numero.', node.line, node.col);
         if (i < 0) i = obj.length + i;
         if (i < 0 || i >= obj.length) return null;

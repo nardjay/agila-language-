@@ -96,6 +96,13 @@ test('every keyword is documented in the keyword guide', () => {
   assert.deepEqual(missing, [], 'keywords with no guide entry: ' + missing.join(', '));
 });
 
+test('every lesson states its expected output', () => {
+  for (const lesson of content.LESSONS){
+    assert.match(lesson.code, /^\/\/ Ipakita ang: .+/m,
+      lesson.id + ' should start with a "// Ipakita ang:" goal comment');
+  }
+});
+
 test('the keyword guide covers class parts and module imports', () => {
   const documented = new Set(content.KEYWORD_GUIDE.flatMap(entry => entry.words));
   // These are easy to miss when writing tutorials: they are contextual (bagong/sarili/

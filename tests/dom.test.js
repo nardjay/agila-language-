@@ -79,7 +79,49 @@ test('Stop interrupts a runaway loop promptly instead of freezing the tab', { sk
   const elapsed = Date.now() - start;
   assert.ok(stopped, 'program should stop');
   assert.ok(elapsed < 1500, 'stop should be quick, took ' + elapsed + 'ms (tick limit fallback would be slower)');
-  assert.match(doc.getElementById('termOut').textContent, /Pinigil ang program/);
+  const output = doc.getElementById('termOut').textContent;
+  assert.match(output, /Pinigil ang program/);
+  // A stopped run must not pretend it finished.
+  assert.doesNotMatch(output, /Natapos sa/);
+  assert.match(output, /Huminto pagkatapos ng/);
+});
+
+test('a run started while another is running says so, and the next run starts clean', { skip }, async () => {
+  const { doc } = boot();
+  const out = doc.getElementById('termOut');
+  const code = doc.getElementById('code');
+
+  code.value = 'habang (totoo) { }';
+  doc.getElementById('btnRun').click();
+  await wait(40);
+  // The Run button is disabled mid-run, but Ctrl+Enter and the `run` command still
+  // reach runProgram — that path used to swallow the request without a word.
+  assert.equal(doc.getElementById('btnRun').disabled, true, 'Run should be disabled while running');
+  code.dispatchEvent(new (doc.defaultView.KeyboardEvent)('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
+  assert.ok(await waitFor(() => /Tumatakbo pa ang program/.test(out.textContent), 2000),
+    'expected feedback that a run is already in progress');
+  doc.getElementById('btnStop').click();
+  assert.ok(await waitFor(() => doc.getElementById('btnRun').disabled === false, 3000));
+  await wait(60);
+
+  code.value = 'sabihin("bagong takbo")';
+  code.dispatchEvent(new (doc.defaultView.Event)('input', { bubbles: true }));
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => /bagong takbo/.test(out.textContent), 3000));
+  assert.doesNotMatch(out.textContent, /Pinigil ang program/, 'the new run should start from a cleared terminal');
+  assert.doesNotMatch(out.textContent, /Tumatakbo pa ang program/);
+});
+
+test('a type error is reported with its line, not "linya 0"', { skip }, async () => {
+  const { doc } = boot();
+  const code = doc.getElementById('code');
+  code.value = 'sabihin("una")\nsabihin([1] + 2)';
+  doc.getElementById('btnRun').click();
+  assert.ok(await waitFor(() => doc.getElementById('btnRun').disabled === false, 3000));
+  const output = doc.getElementById('termOut').textContent;
+  assert.match(output, /Error sa linya 2/);
+  assert.doesNotMatch(output, /linya 0/);
+  assert.match(output, /Hindi mabago sa numero ang listahan/);
 });
 
 test('Pause and Step respond while a program is running', { skip }, async () => {
@@ -200,6 +242,28 @@ test('the keyword panel renders class parts and module imports', { skip }, () =>
   assert.equal(importCard.dataset.group, 'Modulo');
   // The example on the card must be the runnable one from the guide.
   assert.match(importCard.dataset.example, /angkat\("math"\)/);
+});
+
+test('lessons track progress and keep hints open while browsing', { skip }, () => {
+  const { doc, window } = boot();
+  doc.querySelector('[data-view="lessons"]').click();
+
+  const summary = () => doc.querySelector('#drawerBody .goal-box').textContent;
+  assert.match(summary(), /Natapos:\s*0 \/ \d+/);
+
+  doc.querySelector('[data-lesson-done="lesson-output"]').click();
+  assert.match(summary(), /Natapos:\s*1 \/ \d+/);
+  assert.match(doc.querySelector('[data-lesson-card="lesson-output"]').textContent, /Tapos na/);
+
+  // Open a hint, leave the panel, come back: the hint should still be open.
+  const hint = doc.querySelector('details[data-lesson-hint="lesson-variables"]');
+  hint.open = true;
+  hint.dispatchEvent(new window.Event('toggle'));
+  doc.querySelector('[data-view="lessons"]').click();     // close
+  doc.querySelector('[data-view="lessons"]').click();     // reopen
+  assert.equal(doc.querySelector('details[data-lesson-hint="lesson-variables"]').open, true);
+  assert.match(doc.querySelector('#drawerBody .goal-box').textContent, /Natapos:\s*1 \/ \d+/,
+    'progress should survive the re-render');
 });
 
 test('terminal commands cover the project: help, pwd, ls, cat and backup', { skip }, async () => {

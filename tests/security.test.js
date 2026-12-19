@@ -33,7 +33,10 @@ const ALLOWED = new Set([
   'challenge.id', 'challenge.level',
   "challenge.level==='Beginner'?'easy':challenge.level==='Intermediate'?'mid':'hard'",
   "lesson.level==='Beginner'?'easy':'mid'",
-  "{ easy:'Easy', mid:'Mid', hard:'Hard' }[ex.diff]", 'dl',
+  "{ easy:'Easy', mid:'Mid', hard:'Hard' }[ex.diff]", 'dl', 'LESSONS.length',
+  "completed.has(lesson.id) ? '<span class=\"ir-type\">Tapos na</span>' : ''",
+  "openLessonHints.has(lesson.id) ? ' open' : ''",
+  "completed.has(lesson.id) ? 'Alisin ang marka' : 'Markahan na tapos'",
   "/^[A-Za-z_]/.test(word)?'alias':'simbolo'",
 ]);
 
