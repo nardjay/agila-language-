@@ -448,3 +448,32 @@ test('answering tanong() reaches the program', { skip }, async () => {
   input.dispatchEvent(new (doc.defaultView.KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   assert.ok(await waitFor(() => /Kumusta, Maria/.test(doc.getElementById('termOut').textContent)));
 });
+
+test('Escape closes the find bar after jumping with Enter', { skip }, async () => {
+  // The find bar hands focus back to the editor so the hit is visible; Escape then has to
+  // dismiss the bar from the editor too, or it looks stuck until you click into it again.
+  const { doc, window } = boot();
+  const code = doc.getElementById('code');
+  const findBar = doc.getElementById('findBar');
+  const findInput = doc.getElementById('findInput');
+  const press = (el, init) => el.dispatchEvent(new window.KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, init)));
+
+  code.focus();
+  press(code, { key: 'f', ctrlKey: true });
+  assert.ok(findBar.classList.contains('active'), 'Ctrl+F should open the find bar');
+  assert.equal(doc.activeElement.id, 'findInput');
+
+  findInput.value = 'sabihin';
+  press(findInput, { key: 'Enter' });
+  assert.ok(findBar.classList.contains('active'), 'Enter should search, not close the bar');
+  assert.equal(doc.activeElement.id, 'code', 'the matching text should be focused in the editor');
+
+  press(doc.activeElement, { key: 'Escape' });
+  assert.equal(findBar.classList.contains('active'), false, 'Escape from the editor should close the find bar');
+  assert.equal(doc.activeElement.id, 'code', 'closing the find bar should not steal focus');
+
+  // Escape typed straight into the box keeps working as well.
+  press(code, { key: 'f', ctrlKey: true });
+  press(findInput, { key: 'Escape' });
+  assert.equal(findBar.classList.contains('active'), false);
+});

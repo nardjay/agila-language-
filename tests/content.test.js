@@ -141,3 +141,20 @@ test('every documented built-in appears in a doc example or the reference table'
   const missing = [...interp.BUILTIN_NAMES].filter(name => !table.includes(name));
   assert.deepEqual(missing, [], 'built-ins missing from the reference table: ' + missing.join(', '));
 });
+
+test('the drawer keeps its contents at full width while it animates shut', () => {
+  // The report caught the drawer copy re-wrapping on every animation frame when a theme
+  // pick auto-closes the panel. Pinning the inner width (and fading it out) stops that.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  const drawer = css.slice(css.indexOf('.drawer{'), css.indexOf('.drawer-head{'));
+  assert.match(css, /\.drawer\{--drawer-w:420px;/, 'the drawer width should come from one variable');
+  assert.match(css, /\.drawer\.open\{width:var\(--drawer-w\);/, 'the open width should use that variable');
+  assert.match(css, /\.drawer-head,\.drawer-body\{min-width:calc\(var\(--drawer-w\) - 1px\)/,
+    'the drawer contents must not shrink below their laid-out width mid-animation');
+  assert.match(css, /\.drawer:not\(\.open\) \.drawer-head,\.drawer:not\(\.open\) \.drawer-body\{opacity:0;\}/,
+    'the contents should fade while the panel slides shut');
+  assert.ok(drawer.length > 0, 'drawer rules should stay grouped together');
+  // The narrow and mobile layouts must not inherit the desktop min-width.
+  assert.match(css, /@media \(max-width:1000px\)\{\.drawer\{--drawer-w:320px;/, 'tablet width override');
+  assert.match(css, /\.drawer-head,\.drawer-body\{min-width:0;\}/, 'the mobile overlay resets the min-width');
+});
