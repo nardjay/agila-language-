@@ -79,6 +79,15 @@ test('every keyword is documented in the keyword guide', () => {
   assert.deepEqual(missing, [], 'keywords with no guide entry: ' + missing.join(', '));
 });
 
+test('the keyword guide covers class parts and module imports', () => {
+  const documented = new Set(content.KEYWORD_GUIDE.flatMap(entry => entry.words));
+  // These are easy to miss when writing tutorials: they are contextual (bagong/sarili/
+  // magulang) or a builtin (angkat) rather than parser keywords.
+  for (const word of ['angkat', 'bagong', 'sarili', 'magulang']){
+    assert.ok(documented.has(word), word + ' should have a card in the keyword guide');
+  }
+});
+
 test('every built-in is mentioned in the docs or the keyword guide', () => {
   const corpus = APP_SOURCE;
   const missing = [...interp.BUILTIN_NAMES].filter(name => !new RegExp('\\b' + name + '\\b').test(corpus));

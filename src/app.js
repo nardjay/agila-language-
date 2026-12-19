@@ -1849,13 +1849,14 @@ function keywordCategory(entry){
   const words = entry.words;
   if (words.some(w => ['bilang','lagay','totoo','oo','mali','wala'].includes(w))) return 'Value at Pangalan';
   if (words.some(w => ['habang','para','bawat','sa','tigil','hinto','ituloy','tuloy','paulit','ulit'].includes(w))) return 'Pag-uulit';
-  if (words.some(w => ['gawin','gawain','ibalik','balik','klase','mana','mula'].includes(w))) return 'Gawain at Klase';
+  if (words.some(w => ['gawin','gawain','ibalik','balik','klase','mana','mula','bagong','sarili','magulang'].includes(w))) return 'Gawain at Klase';
+  if (words.some(w => ['angkat'].includes(w))) return 'Modulo';
   if (words.some(w => ['subukan','hawakan','salo','itapon','sablay'].includes(w))) return 'Paghawak ng Error';
   if (words.some(w => ['kung','kundi','at','&&','o','||','hindi','!','pili','pumili','kaso','kapag','iba'].includes(w))) return 'Pagpili at Kondisyon';
   return 'Iba pa';
 }
 function renderKeywordGuide(){
-  const groups = ['Lahat','Value at Pangalan','Pagpili at Kondisyon','Pag-uulit','Gawain at Klase','Paghawak ng Error'];
+  const groups = ['Lahat','Value at Pangalan','Pagpili at Kondisyon','Pag-uulit','Gawain at Klase','Modulo','Paghawak ng Error'];
   elDrawerBody.innerHTML = `<p><strong>Keyword</strong> ang salitang may espesyal na gamit sa AGILA. Sa bawat card, unang salita ang pangunahing anyo; ang kasunod ay mas madaling alias o katumbas na simbolo kung mayroon. Hanapin ayon sa salita o paliwanag, o pumili ng grupo.</p>
     <div class="example-controls keyword-controls">
       <input id="keywordSearch" type="search" placeholder="Hanapin ang keyword…" aria-label="Hanapin ang keyword">
