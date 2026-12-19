@@ -453,6 +453,9 @@ elCode.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); runProgram(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key === 'f'){ e.preventDefault(); openFind(); return; }
   if (e.key === 'Escape' && !e.altKey && !e.ctrlKey && !e.metaKey){
+    // The find bar hands focus back to the editor after each jump, so Escape here has to
+    // dismiss it as well; otherwise the bar looks stuck until you click into it again.
+    if (elFindBar.classList.contains('active')){ e.preventDefault(); closeFind(); return; }
     // Let keyboard users leave the editor instead of trapping Tab forever.
     hideAutocomplete();
     elCode.blur();
@@ -2468,7 +2471,11 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.context-menu')) closeContextMenu();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeContextMenu(); if (elAutocomplete.classList.contains('active')) hideAutocomplete(); }
+  if (e.key === 'Escape') {
+    closeContextMenu();
+    if (elFindBar.classList.contains('active')) closeFind();
+    if (elAutocomplete.classList.contains('active')) hideAutocomplete();
+  }
 });
 
 /* ============================================================================
